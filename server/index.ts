@@ -44,6 +44,8 @@ servidor.listen(puerto, () => {
 });
 
 // Tarea programada: recordatorio por email 24 h antes de cada cita (cada 10 minutos).
-setInterval(() => {
+const tarea = setInterval(() => {
   enviarRecordatorios(srv, new Date()).then((n) => n && console.log(`Recordatorios enviados: ${n}`), (e) => console.error('Recordatorios:', (e as Error).message));
-}, 10 * 60 * 1000).unref();
+}, 10 * 60 * 1000);
+// No impide que el proceso termine (en Node; en los tipos del navegador no existe).
+(tarea as unknown as { unref?: () => void }).unref?.();
