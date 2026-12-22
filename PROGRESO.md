@@ -318,3 +318,67 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 - Proveedor y región del servidor (o CPD propio), dominio de la API y de la web, cuenta SMTP.
 - Cuentas de Apple Developer y Google Play a nombre del hospital.
 - Política de conservación de copias (propuesta: 30 diarias y 12 mensuales).
+
+## Bloque 12 — Documentación para el hospital (22/12/2026)
+
+**Hecho** (carpeta `docs/`)
+- `RESUMEN-PROYECTO.md`: una página para dirección (qué hace, beneficios, estado y siguientes pasos).
+- `MANUAL-MEDICOS.md` y `MANUAL-GESTORES.md` (con un apartado para ADMIN): pasos sencillos de cada zona.
+- `MANUAL-PACIENTES.md`: preguntas frecuentes.
+- `PROTECCION-DATOS.md`: **BORRADOR** para la evaluación de impacto (datos, finalidad, quién ve qué, plazos propuestos,
+  medidas, uso de IA, derechos), para revisar por el DPD y Juan Ferri. Indica también lo que aún no está cifrado.
+- `PREGUNTAS-HOSPITAL.md`: las 24 decisiones pendientes, reunidas de MEMORIAL.md §11 y de este archivo.
+- Al revisar los manuales se vio que el gestor no tenía en pantalla "Cambiar" y "Cancelar" cita (solo en la API):
+  añadidos en Agendas → médico → próximas citas.
+
+---
+
+# Informe final (22/12/2026)
+
+## Qué se ha hecho, por bloques
+| Bloque | Resultado |
+|---|---|
+| 0 | Punto de partida, PROGRESO.md |
+| 1 | Cuentas de paciente con email y código, sesiones, perfil cifrado, familiares, consentimientos, exportar y eliminar cuenta |
+| 2 | Personal con contraseña (argon2id) + código por email, roles ADMIN/GESTOR/MÉDICO, invitaciones, 30 min de inactividad, CORS |
+| 3 | Agenda de cada médico (horario, ausencias, Europe/Madrid), confirmación con hueco, cambios, recordatorios, sin solapes |
+| 4 | App del médico (Hoy, Calendario día/semana/mes, Mis pacientes, Ficha, hipótesis aprobadas → paciente), variante "MPC Médicos" |
+| 5 | Plantillas de resumen por especialidad (pendientes de validación), preguntas del asistente y cuestionario previo |
+| 6 | "Hablar con una persona" siempre visible (con resumen si lo permite), letra ajustable, contraste AA, etiquetas, teclado, dictado |
+| 7 | Registro de accesos y de 403, ADMIN sin datos clínicos, subidas seguras, protección del asistente ante manipulación |
+| 8 | Piloto acotado configurable (Orthopedic & Trauma, Medicina Interna, Dermatología) |
+| 9 | Resultados para dirección + CSV, REAL/SIMULADO separados, valoración del asistente |
+| 10 | 6 pruebas E2E con Playwright, `npm run demo`, GitHub Actions |
+| 11 | DESPLIEGUE.md, interfaz de base de datos, build del servidor, Dockerfile/compose/Caddy, copias cifradas |
+| 12 | Documentación para el hospital |
+
+## Pruebas
+- **288 tests** unitarios y de integración (`npm test`) y **6 pruebas de extremo a extremo** (`npm run e2e`): todos en verde.
+- **Cobertura** (`npm run cobertura`) del código del servidor y de la lógica compartida: **96,4 % de líneas**,
+  87,1 % de ramas y 84,6 % de funciones. Las pantallas se prueban con las E2E y con recorridos en Edge en cada bloque.
+- `npm run typecheck` y `npm run lint`: sin errores.
+
+## Decisiones principales
+- Todo funciona **sin IA de pago**: asistente básico por defecto; Claude es opcional y las reglas (urgencias, derivación,
+  no diagnósticos, piloto, manipulación) se aplican en el servidor, fuera de la IA.
+- Lo que el asistente prepara para el médico (hipótesis) **nunca** llega al paciente sin que el médico lo apruebe.
+- Datos de prueba siempre **ficticios** y marcados SIMULADO; en producción no se cargan.
+- El piloto está configurado pero **desactivado** hasta que el hospital lo active.
+- SQLite para el piloto (con WAL y copias cifradas); PostgreSQL documentado para cuando haga falta.
+
+## Lo que no se ha hecho y por qué
+- **Docker** no está instalado en este equipo: el Dockerfile y el compose no se han ejecutado (sí la construcción y el arranque del servidor).
+- **No se ha publicado nada** ni contratado servidores (fuera del alcance de la tarea): no hay producción.
+- **SINA y MyCare** siguen simulados: falta acceso a sus API.
+- **Borrado automático de conversaciones sin cuenta** y **cifrado del texto de las conversaciones** en la base de datos:
+  pendientes de que el DPD fije plazos y medidas (recomendado antes de producción).
+- La app del médico y la zona del personal están solo en **español** (la del paciente, en español e inglés).
+- Las E2E prueban la **web**; en móvil no hay pruebas automáticas (sí la misma app con Expo).
+
+## Lo que necesito de Gonzalo y del hospital
+Todo está en `docs/PREGUNTAS-HOSPITAL.md`. Lo más urgente:
+1. Revisión de `docs/PROTECCION-DATOS.md` por el DPD y Juan Ferri.
+2. Alcance y fecha del piloto; horarios reales de los médicos del piloto.
+3. Un médico por especialidad que valide las plantillas de resumen.
+4. Servidor en la UE, dominio y correo del hospital; cuentas de Apple y Google.
+5. Acceso a las API de SINA y MyCare, y decidir si se usa Claude (de pago) o el asistente básico.

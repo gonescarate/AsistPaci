@@ -54,7 +54,8 @@
     "demo": "tsx --env-file-if-exists=.env server/scripts/demo.ts",
     "e2e": "playwright test",
     "construir-servidor": "node server/scripts/construir.mjs",
-    "copia-seguridad": "tsx --env-file-if-exists=.env server/scripts/copia-seguridad.ts"
+    "copia-seguridad": "tsx --env-file-if-exists=.env server/scripts/copia-seguridad.ts",
+    "cobertura": "tsx --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-exclude=\"node_modules/**\" \"tests/**/*.test.ts\""
   },
   "private": true
 }

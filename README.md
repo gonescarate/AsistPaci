@@ -14,6 +14,8 @@ Los datos reales del hospital están en [memorial-datos.json](memorial-datos.jso
 | Comando | Para qué |
 |---|---|
 | `npm test` | Todos los tests (migraciones, seed, reglas, API, integraciones, escenarios) |
+| `npm run cobertura` | Tests con informe de cobertura |
+| `npm run construir-servidor` / `npm run copia-seguridad` | Servidor para producción / copias cifradas (ver docs/DESPLIEGUE.md) |
 | `npm run e2e` | Pruebas de extremo a extremo en la web con Playwright (API de pruebas y web exportada) |
 | `npm run demo` | Datos de demostración ficticios (personal, pacientes, citas) e imprime los accesos |
 | `npm run crear-admin -- --email … --nombre "…"` | Crear el primer administrador (le llega un enlace para su contraseña) |
@@ -21,6 +23,15 @@ Los datos reales del hospital están en [memorial-datos.json](memorial-datos.jso
 | `npm run migrar` / `npm run seed` | Aplicar migraciones / cargar datos a mano |
 | `npm run evals` | Escenarios de derivación con Claude de verdad (gasta créditos de la API) |
 | `npm run importar-contenido -- archivo.json` | Cargar fichas de Nexus Health (ver `server/scripts/health-content.ejemplo.json`) |
+
+## Documentación (carpeta `docs/`)
+
+- [RESUMEN-PROYECTO.md](docs/RESUMEN-PROYECTO.md) — una página para dirección.
+- [MANUAL-MEDICOS.md](docs/MANUAL-MEDICOS.md), [MANUAL-GESTORES.md](docs/MANUAL-GESTORES.md), [MANUAL-PACIENTES.md](docs/MANUAL-PACIENTES.md).
+- [PROTECCION-DATOS.md](docs/PROTECCION-DATOS.md) — **borrador** para el DPD y Juan Ferri.
+- [PREGUNTAS-HOSPITAL.md](docs/PREGUNTAS-HOSPITAL.md) — lo que falta por decidir.
+- [DESPLIEGUE.md](docs/DESPLIEGUE.md) — cómo ponerlo en producción.
+- [PROGRESO.md](PROGRESO.md) — qué se ha hecho, bloque a bloque, e informe final.
 
 ## Estructura
 
