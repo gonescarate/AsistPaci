@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { cargarCatalogo, responderChat } from '../../server/asistente/chat';
 import { AsistenteConRespaldo, AsistenteLocal } from '../../server/asistente/local';
 import type { Asistente, MensajeChat } from '../../server/asistente/tipos';
-import { bdConDatos } from '../ayuda';
+import { bdConDatos, trasSeguimiento } from '../ayuda';
 
 const db = bdConDatos();
 const catalogo = cargarCatalogo(db);
@@ -59,14 +59,17 @@ describe('Respaldo cuando la IA no está disponible', () => {
   });
 
   it('sin clave también funciona el flujo completo con médicos', async () => {
-    const r = await responderChat(db, new AsistenteConRespaldo(null), pac('Me duele el hombro desde hace un mes al levantar el brazo'), yo);
+    const primero = await responderChat(db, new AsistenteConRespaldo(null), pac('Me duele el hombro desde hace un mes al levantar el brazo'), yo);
+    assert.equal(primero.recomendacion, null, 'antes, las preguntas de la plantilla de Traumatología');
+    assert.match(primero.mensaje, /¿Qué lado/);
+    const r = await responderChat(db, new AsistenteConRespaldo(null), trasSeguimiento('Me duele el hombro desde hace un mes al levantar el brazo'), yo);
     assert.equal(r.recomendacion?.especialidad, 'Traumatología y Cirugía Ortopédica');
     assert.equal(r.recomendacion?.subespecialidad, 'Hombro y Codo');
     assert.deepEqual(r.recomendacion?.profesionales.map((p) => p.nombre), ['Dr. Raúl Barco Laakso']);
   });
 
   it('las reglas de derivación también se aplican al asistente básico (cáncer sin informe → Medicina Interna)', async () => {
-    const r = await responderChat(db, new AsistenteConRespaldo(null), pac('Tengo miedo de tener un cáncer, desde hace semanas estoy cansado'), yo);
+    const r = await responderChat(db, new AsistenteConRespaldo(null), trasSeguimiento('Tengo miedo de tener un cáncer, desde hace semanas estoy cansado'), yo);
     assert.equal(r.recomendacion?.especialidad, 'Medicina Interna');
   });
 

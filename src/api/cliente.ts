@@ -130,7 +130,7 @@ export interface Seguimiento {
   profesional: string | null; especialidad: string | null; fecha: string | null;
 }
 
-export interface Pedido extends Seguimiento { id: number; paciente: string; enlaceVideo: string | null }
+export interface Pedido extends Seguimiento { id: number; paciente: string; enlaceVideo: string | null; cuestionario?: 'PENDIENTE' | 'COMPLETADO' | null }
 
 export interface SolicitudBandeja {
   id: number; estado: string; prioridad: number; creadaEn: string; leLlamamos: boolean; telefono: string;
@@ -170,6 +170,16 @@ export interface FichaPaciente {
   notas: { id: number; texto: string; creadaEn: string }[];
   citas: { id: number; inicio: string; fin: string; estado: string; modalidad: string; enlaceVideo: string | null;
     derivacionCorrecta: number | null; especialidadCorrecta: string | null }[];
+  cuestionarios: { citaId: number; completadoEn: string; respuestas: { pregunta: string; respuesta: string }[] }[];
+}
+// Plantillas de resumen y cuestionario previo (bloque 5).
+export interface PreguntaPlantilla { clave: string; es: string; en: string; patrones: string[] }
+export interface PlantillaResumen {
+  id: number; especialidadId: number; especialidad: string; preguntas: PreguntaPlantilla[]; validada: boolean; validadaPor: string | null; actualizadaEn: string;
+}
+export interface Cuestionario {
+  citaId: number; inicio: string; especialidad: string; paciente: string; preguntas: { clave: string; texto: string }[];
+  respuestas: Record<string, string> | null; completadoEn: string | null; editable: boolean;
 }
 export interface InformacionMedico { id: number; texto: string; creadaEn: string; leidaEn: string | null; profesional: string; paciente: string }
 
@@ -264,6 +274,12 @@ export const api = {
   medicoDerivacion: (token: string, citaId: number, v: { correcta: boolean; especialidadCorrecta?: string; comentario?: string }) =>
     llamar<{ citaId: number }>('PUT', `/api/medico/citas/${citaId}/derivacion`, v, token),
   medicoEnlaceDocumento: (token: string, id: number) => llamar<{ url: string }>('POST', `/api/medico/documentos/${id}/enlace`, {}, token),
+  plantillas: (token: string) => llamar<PlantillaResumen[]>('GET', '/api/admin/plantillas', undefined, token),
+  guardarPlantilla: (token: string, id: number, cambios: { preguntas?: PreguntaPlantilla[]; validada?: boolean; validadaPor?: string }) =>
+    llamar<PlantillaResumen>('PUT', `/api/admin/plantillas/${id}`, cambios, token),
+  cuestionario: (citaId: number) => llamar<Cuestionario>('GET', `/api/cuenta/citas/${citaId}/cuestionario`),
+  enviarCuestionario: (citaId: number, respuestas: Record<string, string>) =>
+    llamar<{ respondidas: number }>('PUT', `/api/cuenta/citas/${citaId}/cuestionario`, { respuestas }),
   // Paciente: información aprobada por su médico.
   informacion: () => llamar<InformacionMedico[]>('GET', '/api/cuenta/informacion'),
 };

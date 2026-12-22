@@ -33,6 +33,11 @@ export default function Pedidos() {
           {p.tipo === 'CITA' && p.estado === 'PROGRAMADA' && p.fecha && p.fecha > new Date().toISOString() ? (
             <>
               {p.enlaceVideo ? <Boton titulo={t.citaPaciente.video} icono="videocam" onPress={() => Linking.openURL(p.enlaceVideo!)} /> : null}
+              {p.cuestionario ? (
+                <Boton titulo={p.cuestionario === 'COMPLETADO' ? t.cuestionario.revisar : t.cuestionario.boton} icono="clipboard-outline"
+                  variante={p.cuestionario === 'COMPLETADO' ? 'secundario' : 'primario'}
+                  onPress={() => router.push({ pathname: '/cuenta/cuestionario/[id]', params: { id: String(p.id) } })} />
+              ) : null}
               <Boton titulo={t.citaPaciente.gestionar} variante="secundario" onPress={() => router.push({
                 pathname: '/cuenta/cita/[id]', params: { id: String(p.id), inicio: p.fecha!, profesional: p.profesional ?? '' },
               })} />

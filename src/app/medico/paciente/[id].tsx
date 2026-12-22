@@ -146,6 +146,19 @@ export default function FichaDelPaciente() {
         )) : null}
       </Tarjeta>
 
+      {ficha.cuestionarios.length ? <Subtitulo>Cuestionario previo</Subtitulo> : null}
+      {ficha.cuestionarios.map((q) => (
+        <Tarjeta key={q.citaId}>
+          <Texto variante="pequeno">Respondido el {fechaLegible(q.completadoEn)}</Texto>
+          {q.respuestas.map((r) => (
+            <View key={r.pregunta} style={{ marginTop: espacio.s }}>
+              <Text style={estilos.etiquetaEstado}>{r.pregunta}</Text>
+              <Text style={estilos.datoValor}>{r.respuesta}</Text>
+            </View>
+          ))}
+        </Tarjeta>
+      ))}
+
       <Subtitulo>Hipótesis a valorar</Subtitulo>
       <Aviso tipo="info">Son posibilidades preparadas para ti, no diagnósticos. El paciente no las ve salvo que las apruebes y pulses «Enviar al paciente».</Aviso>
       {ficha.hipotesis.length === 0 ? <Texto variante="suave">No hay hipótesis.</Texto> : ficha.hipotesis.map((h) => <Hipotesis key={h.id} h={h} alAccion={alAccion} />)}

@@ -134,3 +134,30 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 **Pendiente / preguntar al hospital**
 - Identificadores y nombre definitivos de las dos apps en las tiendas (y cuenta de Apple/Google del hospital).
 - ¿Puede el médico enviar información al paciente directamente o debe pasar antes por otra revisión?
+
+## Bloque 5 — Resumen pre-consulta por especialidad (22/12/2026)
+
+**Hecho**
+- Plantillas de resumen para **Traumatología** (cómo ocurrió, lado, si apoya o mueve, inflamación, lesiones previas),
+  **Medicina Interna** (evolución, otros síntomas, enfermedades conocidas, medicación) y **Dermatología** (zona, tiempo,
+  cambios de tamaño o color, picor, fotos). Son datos (`server/db/plantillas-resumen.json`, tabla `plantilla_resumen`,
+  migración `0018`), marcadas **"pendiente de validación médica"**.
+- ADMIN → "Plantillas de resumen": editar preguntas (español e inglés), añadir o quitar, y marcar como validada indicando
+  qué médico la validó. Si se cambian las preguntas, vuelve a quedar pendiente.
+- El asistente (Claude y el básico) usa la plantilla: antes de proponer la cita hace, una sola vez, las preguntas que el
+  paciente aún no ha contestado. El resumen para el médico sale con el formato de la plantilla (una línea por pregunta,
+  "No consta" si no lo dijo). A Claude se le pasan las preguntas en sus instrucciones.
+- **Cuestionario previo**: con la cita confirmada, en Mi cuenta → "Mis citas y solicitudes" aparece "Completar el
+  cuestionario previo" (se puede cambiar hasta la cita). El médico lo ve en la ficha del paciente.
+- Tests: 235 en verde (cada plantilla genera un resumen completo con el asistente simulado; preguntas una sola vez;
+  inglés; asistente básico; ADMIN edita/valida; cuestionario del paciente y en la ficha; permisos). Probado en Edge.
+
+**Decisiones**
+- Las preguntas se hacen de una vez en un solo mensaje (numeradas) para no alargar la conversación a personas mayores.
+- Si el paciente ya lo contó todo, no se le pregunta. Si no contesta, se le propone la cita igualmente.
+- Las fotos de Dermatología: se pide que las traiga a la consulta (no hay subida de fotos para citas ni ninguna IA las mira).
+- En una base de datos ya creada, las plantillas se cargan con `npm run seed` (no pisa las que ADMIN haya editado).
+
+**Pendiente / preguntar al hospital**
+- Que un médico de cada especialidad revise y valide las preguntas.
+- ¿Plantillas para más especialidades (Cardiología, Pediatría…)?

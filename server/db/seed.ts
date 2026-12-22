@@ -2,6 +2,7 @@
 // y datos FICTICIOS (pacientes y horarios simulados). Se puede ejecutar varias veces sin duplicar nada.
 import { createHash } from 'node:crypto';
 import datosMemorial from '../../memorial-datos.json';
+import plantillasResumen from './plantillas-resumen.json';
 import { UNIDAD_MEMORIA } from '../../src/logica/subespecialidades';
 import type { BD } from './conexion';
 
@@ -80,6 +81,13 @@ export function sembrarDatosReales(db: BD, datos: DatosMemorial = datosMemorial)
 
     const insPend = db.prepare('INSERT OR IGNORE INTO pendiente_hospital (clave, tema, detalle) VALUES (?, ?, ?)');
     for (const p of PENDIENTES_HOSPITAL) insPend.run(p.clave, p.tema, p.detalle);
+
+    // Plantillas de resumen pre-consulta (bloque 5): solo si la especialidad aún no tiene una (ADMIN puede haberla editado).
+    const insPlantilla = db.prepare(
+      `INSERT OR IGNORE INTO plantilla_resumen (especialidad_id, preguntas, actualizada_en)
+       SELECT id, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM especialidad WHERE nombre = ?`,
+    );
+    for (const t of plantillasResumen) insPlantilla.run(JSON.stringify(t.preguntas), t.especialidad);
 
     db.exec('COMMIT');
   } catch (e) {

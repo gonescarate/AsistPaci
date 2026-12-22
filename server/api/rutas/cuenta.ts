@@ -56,7 +56,9 @@ export function rutasCuenta(r: Enrutador, srv: Servicios) {
     const citas = db.prepare(
       `SELECT 'CITA' AS tipo, c.id, c.estado, 0 AS leLlamamos, c.creada_en AS creadaEn, pa.nombre AS paciente,
          pr.nombre AS profesional, e.nombre AS especialidad, c.inicio AS fecha, c.enlace_video AS enlaceVideo, c.codigo_seguimiento AS codigo,
-         c.modalidad
+         c.modalidad,
+         CASE WHEN EXISTS (SELECT 1 FROM cuestionario_previo q WHERE q.cita_id = c.id) THEN 'COMPLETADO'
+              WHEN EXISTS (SELECT 1 FROM plantilla_resumen t WHERE t.especialidad_id = pr.especialidad_id) THEN 'PENDIENTE' END AS cuestionario
        FROM cita c JOIN paciente pa ON pa.id = c.paciente_id JOIN profesional pr ON pr.id = c.profesional_id
        LEFT JOIN especialidad e ON e.id = pr.especialidad_id WHERE c.cuenta_id = ?`,
     ).all(id);

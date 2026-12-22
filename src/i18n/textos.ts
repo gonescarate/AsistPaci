@@ -189,6 +189,11 @@ const es = {
   conversaciones: { titulo: 'Mis conversaciones', vacio: 'Aún no has hablado con el asistente.', sugerida: (e: string) => `Especialidad sugerida: ${e}`, tu: 'Tú', asistente: 'Asistente' },
   documentos: { titulo: 'Mis documentos', vacio: 'Aún no has enviado documentos.', descargar: 'Descargar' },
   avisos: { titulo: 'Avisos', vacio: 'No tienes avisos.' },
+  cuestionario: {
+    titulo: 'Cuestionario previo', boton: 'Completar el cuestionario previo', hecho: 'Cuestionario enviado. Puedes cambiarlo hasta el día de la cita.',
+    revisar: 'Ver o cambiar el cuestionario', intro: 'Son unas pocas preguntas para que tu médico llegue preparado. Responde lo que sepas; puedes dejar alguna en blanco.',
+    enviar: 'Enviar al médico', cerrado: 'La cita ya ha pasado: el cuestionario no se puede cambiar.',
+  },
   privacidad: {
     titulo: 'Privacidad y mis datos', consentimientos: 'Lo que has aceptado', necesario: 'Necesario para pedir citas', opcional: 'Opcional',
     retirar: 'Retirar', aceptar: 'Aceptar', descargar: 'Descargar todos mis datos', descargarDetalle: 'Un archivo con toda tu información',
@@ -397,6 +402,11 @@ const en: Textos = {
   conversaciones: { titulo: 'My conversations', vacio: 'You have not talked to the assistant yet.', sugerida: (e: string) => `Suggested specialty: ${e}`, tu: 'You', asistente: 'Assistant' },
   documentos: { titulo: 'My documents', vacio: 'You have not sent any documents yet.', descargar: 'Download' },
   avisos: { titulo: 'Notifications', vacio: 'You have no notifications.' },
+  cuestionario: {
+    titulo: 'Pre-visit questionnaire', boton: 'Fill in the pre-visit questionnaire', hecho: 'Questionnaire sent. You can change it until the day of your appointment.',
+    revisar: 'See or change the questionnaire', intro: 'A few questions so your doctor is well prepared. Answer what you can; you may leave some blank.',
+    enviar: 'Send to the doctor', cerrado: 'The appointment has passed: the questionnaire can no longer be changed.',
+  },
   privacidad: {
     titulo: 'Privacy and my data', consentimientos: 'What you have accepted', necesario: 'Needed to book appointments', opcional: 'Optional',
     retirar: 'Withdraw', aceptar: 'Accept', descargar: 'Download all my data', descargarDetalle: 'A file with all your information',

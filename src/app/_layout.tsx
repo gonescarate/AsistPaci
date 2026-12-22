@@ -51,6 +51,8 @@ function Navegacion() {
       <Stack.Screen name="staff/agendas" options={{ title: 'Agendas' }} />
       <Stack.Screen name="staff/agenda/[id]" options={{ title: 'Agenda' }} />
       <Stack.Screen name="cuenta/cita/[id]" options={{ title: t.citaPaciente.titulo }} />
+      <Stack.Screen name="cuenta/cuestionario/[id]" options={{ title: t.cuestionario.titulo }} />
+      <Stack.Screen name="staff/admin/plantillas" options={{ title: 'Plantillas de resumen' }} />
       <Stack.Screen name="cuenta/informacion" options={{ title: t.informacion.titulo }} />
       {/* App del médico (BLOQUE 4): zona propia con su inicio de sesión, en /medico. */}
       <Stack.Screen name="medico" options={{ headerShown: false, title: 'MPC Médicos' }} />

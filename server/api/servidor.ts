@@ -8,6 +8,7 @@ import { rutasChat } from './rutas/chat';
 import { rutasCuenta } from './rutas/cuenta';
 import { rutasDev } from './rutas/dev';
 import { rutasMedico } from './rutas/medico';
+import { rutasPlantillas } from './rutas/plantillas';
 import { rutasPedidos } from './rutas/pedidos';
 import { rutasPersonal } from './rutas/personal';
 import { rutasPublicas } from './rutas/publicas';
@@ -47,6 +48,7 @@ export function crearApp(dep: Dependencias): { servidor: ReturnType<typeof creat
   rutasStaff(r, srv);
   rutasAgenda(r, srv);
   rutasMedico(r, srv);
+  rutasPlantillas(r, srv);
   rutasDev(r, srv);
 
   return { servidor: createServer((req, res) => void r.manejar(req, res)), srv };

@@ -1,0 +1,269 @@
+[
+  {
+    "especialidad": "Traumatología y Cirugía Ortopédica",
+    "preguntas": [
+      {
+        "clave": "mecanismo",
+        "es": "¿Cómo ocurrió? (caída, golpe, giro, esfuerzo o sin motivo claro)",
+        "en": "How did it happen? (fall, knock, twist, strain or no clear reason)",
+        "patrones": [
+          "cai",
+          "caida",
+          "golpe",
+          "torc",
+          "gir",
+          "jugando",
+          "futbol",
+          "accidente",
+          "esfuerzo",
+          "sin motivo",
+          "de repente",
+          "poco a poco",
+          "tropec",
+          "fell",
+          "fall",
+          "twist",
+          "injur",
+          "knock"
+        ]
+      },
+      {
+        "clave": "lado",
+        "es": "¿Qué lado: derecho, izquierdo o los dos?",
+        "en": "Which side: right, left or both?",
+        "patrones": [
+          "derech",
+          "izquierd",
+          "ambos",
+          "las dos",
+          "los dos",
+          "right",
+          "left",
+          "both"
+        ]
+      },
+      {
+        "clave": "funcion",
+        "es": "¿Puede apoyar o mover la zona con normalidad?",
+        "en": "Can you put weight on it or move it normally?",
+        "patrones": [
+          "apoy",
+          "mover",
+          "muevo",
+          "cojea",
+          "cojeo",
+          "caminar",
+          "andar",
+          "doblar",
+          "walk",
+          "move",
+          "weight"
+        ]
+      },
+      {
+        "clave": "inflamacion",
+        "es": "¿Hay inflamación o hinchazón?",
+        "en": "Is there any swelling?",
+        "patrones": [
+          "inflam",
+          "hinch",
+          "swell",
+          "swollen"
+        ]
+      },
+      {
+        "clave": "previas",
+        "es": "¿Ha tenido lesiones u operaciones previas en esa zona?",
+        "en": "Any previous injuries or operations in that area?",
+        "patrones": [
+          "antes",
+          "previa",
+          "previo",
+          "operad",
+          "operacion",
+          "ya me",
+          "nunca",
+          "primera vez",
+          "before",
+          "previous",
+          "first time",
+          "surgery"
+        ]
+      }
+    ]
+  },
+  {
+    "especialidad": "Medicina Interna",
+    "preguntas": [
+      {
+        "clave": "evolucion",
+        "es": "¿Desde cuándo le pasa y cómo ha evolucionado?",
+        "en": "Since when, and how has it changed?",
+        "patrones": [
+          "desde",
+          "hace",
+          "dias",
+          "semanas",
+          "meses",
+          "since",
+          "for \\d",
+          "weeks",
+          "months",
+          "days"
+        ]
+      },
+      {
+        "clave": "sintomas",
+        "es": "¿Tiene otros síntomas (fiebre, cansancio, pérdida de peso, sudores)?",
+        "en": "Any other symptoms (fever, tiredness, weight loss, sweats)?",
+        "patrones": [
+          "fiebre",
+          "cansancio",
+          "cansad",
+          "perdida de peso",
+          "adelgaz",
+          "sudor",
+          "ningun otro",
+          "nada mas",
+          "fever",
+          "tired",
+          "weight",
+          "sweat",
+          "no other"
+        ]
+      },
+      {
+        "clave": "antecedentes",
+        "es": "¿Tiene enfermedades conocidas (tensión, diabetes, colesterol…)?",
+        "en": "Any known conditions (blood pressure, diabetes, cholesterol…)?",
+        "patrones": [
+          "diabet",
+          "tension",
+          "hipertens",
+          "colesterol",
+          "ninguna enfermedad",
+          "no tengo enfermedades",
+          "sano",
+          "sana",
+          "condition",
+          "blood pressure",
+          "cholesterol",
+          "healthy"
+        ]
+      },
+      {
+        "clave": "medicacion",
+        "es": "¿Qué medicación toma?",
+        "en": "What medication do you take?",
+        "patrones": [
+          "tomo",
+          "medicacion",
+          "medicamento",
+          "pastilla",
+          "no tomo",
+          "medication",
+          "pills",
+          "tablets",
+          "i take"
+        ]
+      }
+    ]
+  },
+  {
+    "especialidad": "Dermatología y Venereología",
+    "preguntas": [
+      {
+        "clave": "zona",
+        "es": "¿En qué zona del cuerpo está?",
+        "en": "Where on the body is it?",
+        "patrones": [
+          "cara",
+          "brazo",
+          "pierna",
+          "espalda",
+          "pecho",
+          "cuello",
+          "mano",
+          "pie\\b",
+          "cabeza",
+          "cuero cabelludo",
+          "tronco",
+          "abdomen",
+          "face",
+          "arm",
+          "leg",
+          "back",
+          "neck",
+          "hand",
+          "foot",
+          "scalp",
+          "chest"
+        ]
+      },
+      {
+        "clave": "tiempo",
+        "es": "¿Desde cuándo lo tiene?",
+        "en": "How long have you had it?",
+        "patrones": [
+          "desde",
+          "hace",
+          "dias",
+          "semanas",
+          "meses",
+          "anos",
+          "since",
+          "weeks",
+          "months",
+          "years",
+          "days"
+        ]
+      },
+      {
+        "clave": "cambios",
+        "es": "¿Ha cambiado de tamaño, forma o color?",
+        "en": "Has it changed in size, shape or colour?",
+        "patrones": [
+          "crec",
+          "tamano",
+          "grande",
+          "color",
+          "oscur",
+          "cambi",
+          "igual",
+          "forma",
+          "grow",
+          "size",
+          "colou?r",
+          "chang",
+          "same"
+        ]
+      },
+      {
+        "clave": "picor",
+        "es": "¿Le pica, escuece o sangra?",
+        "en": "Does it itch, sting or bleed?",
+        "patrones": [
+          "pica",
+          "picor",
+          "escuec",
+          "sangr",
+          "duele",
+          "itch",
+          "sting",
+          "bleed"
+        ]
+      },
+      {
+        "clave": "fotos",
+        "es": "¿Tiene fotos de cómo era antes? (si las tiene, tráigalas a la consulta)",
+        "en": "Do you have photos of how it looked before? (if so, bring them to your appointment)",
+        "patrones": [
+          "foto",
+          "imagen",
+          "photo",
+          "picture"
+        ]
+      }
+    ]
+  }
+]

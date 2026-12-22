@@ -20,6 +20,8 @@ export interface EspecialidadCatalogo {
   acceso: AccesoDesdeApp;
   subespecialidades: string[];
   tieneProfesionales: boolean;
+  // Preguntas de la plantilla de resumen de la especialidad (bloque 5), si la tiene.
+  preguntasResumen?: string[];
 }
 
 export const PropuestaSchema = z.object({

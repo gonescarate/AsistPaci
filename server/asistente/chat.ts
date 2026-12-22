@@ -8,6 +8,7 @@ import { buscarContenido, type ContenidoSalud, type TipoContenido } from '../../
 import { elegirSubespecialidad } from '../../src/logica/subespecialidades';
 import { evaluarUrgencia, type ResultadoUrgencia } from '../../src/logica/urgencias';
 import type { BD } from '../db/conexion';
+import { cargarPlantillas, mensajeSeguimiento, preguntasPendientes, resumenConPlantilla, yaPreguntado } from '../servicios/plantillas';
 import type { Asistente, ContextoChat, EspecialidadCatalogo, MensajeChat } from './tipos';
 
 export interface ProfesionalRecomendado {
@@ -47,8 +48,10 @@ export function cargarCatalogo(db: BD): (EspecialidadCatalogo & { id: number })[
        WHERE e.activa = 1 ORDER BY c.orden, e.nombre`,
     )
     .all() as { id: number; nombre: string; center: string; acceso: AccesoDesdeApp; profesionales: number; subs: string }[];
+  const plantillas = cargarPlantillas(db);
   return filas.map((f) => ({
     id: f.id,
+    preguntasResumen: plantillas.find((p) => p.especialidadId === f.id)?.preguntas.map((q) => q.es),
     nombre: f.nombre,
     center: f.center,
     acceso: f.acceso,
@@ -147,13 +150,22 @@ export async function responderChat(
       const final = catalogo.find((e) => e.nombre === r.especialidad)!;
       const subFinal = r.ajustada ? r.subespecialidad ?? elegirSubespecialidad(final.nombre, textoPaciente, menor) : r.subespecialidad;
       if (r.ajustada) mensaje = `${mensaje}\n\n${notaAjuste(final.nombre, idioma)}`;
+      // Bloque 5: si la especialidad tiene plantilla y faltan datos, primero las preguntas de seguimiento (una sola vez).
+      const plantilla = cargarPlantillas(db).find((p) => p.especialidadId === final.id) ?? null;
+      const pendientes = plantilla ? preguntasPendientes(plantilla, mensajes) : [];
+      if (plantilla && pendientes.length >= 2 && !yaPreguntado(mensajes)) {
+        return {
+          mensaje: mensajeSeguimiento(pendientes, idioma), origen: propuesta.origen ?? 'ia', urgencia: null, recomendacion: null, contenido: null,
+          interno: { hipotesis: (propuesta.hipotesis ?? []).slice(0, 5), motivoDerivacion: null },
+        };
+      }
       recomendacion = {
         especialidadId: final.id,
         especialidad: final.nombre,
         subespecialidad: subFinal,
         profesionales: profesionalesRecomendables(db, final.id, subFinal),
         prioridad: propuesta.prioridad,
-        resumenTriaje: propuesta.resumenTriaje,
+        resumenTriaje: plantilla ? resumenConPlantilla(plantilla, mensajes, propuesta.resumenTriaje) : propuesta.resumenTriaje,
         ajuste: r.ajustada ? r.motivo : null,
       };
     } else {

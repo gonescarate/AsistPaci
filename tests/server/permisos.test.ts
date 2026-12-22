@@ -40,6 +40,9 @@ export const MATRIZ: { metodo: string; ruta: string; roles: Rol[]; cuerpo?: unkn
   { metodo: 'POST', ruta: '/api/medico/hipotesis/999999/enviar', roles: ['MEDICO'] },
   { metodo: 'PUT', ruta: '/api/medico/citas/999999/derivacion', roles: ['MEDICO'], cuerpo: { correcta: true } },
   { metodo: 'POST', ruta: '/api/medico/documentos/999999/enlace', roles: ['MEDICO'] },
+  // Bloque 5 — plantillas de resumen.
+  { metodo: 'GET', ruta: '/api/admin/plantillas', roles: ['ADMIN'] },
+  { metodo: 'PUT', ruta: '/api/admin/plantillas/999999', roles: ['ADMIN'], cuerpo: { validada: false } },
 ];
 
 describe('Permisos por rol en los endpoints del personal', () => {

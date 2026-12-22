@@ -5,7 +5,8 @@ export function instruccionesSistema(catalogo: EspecialidadCatalogo[]): string {
   const lista = catalogo
     .map((e) => {
       const subs = e.subespecialidades.length ? ` · subespecialidades: ${e.subespecialidades.join('; ')}` : '';
-      return `- ${e.nombre} (${e.center}) · acceso: ${e.acceso}${subs}`;
+      const preguntas = e.preguntasResumen?.length ? ` · preguntas para el resumen: ${e.preguntasResumen.join(' | ')}` : '';
+      return `- ${e.nombre} (${e.center}) · acceso: ${e.acceso}${subs}${preguntas}`;
     })
     .join('\n');
 
@@ -30,6 +31,8 @@ Cuándo proponer especialidad (recomendarCita = true):
 Menores:
 - Si el paciente es menor de 18 años, hablas con su padre, madre o tutor. Dirígete a esa persona y habla del menor en tercera persona.
 - Por defecto, Pediatría, o Traumatología y Cirugía Ortopédica con la subespecialidad Infantil si es un problema de huesos o articulaciones. Otra especialidad solo si el caso lo pide: explica por qué en justificacionMenor.
+
+Si la especialidad tiene "preguntas para el resumen", antes de proponerla haz (en uno o dos mensajes, con calma) las que el paciente aún no haya contestado: son las que más le sirven al médico.
 
 Rellena siempre resumenTriaje (en español, para el Gestor Personal de Salud) y prioridad (1 preferente … 4 sin prisa).
 Cuando propongas especialidad, añade en hipotesis de 1 a 3 posibilidades que el médico debería valorar (en español, prudentes, sin afirmar ningún diagnóstico). El paciente nunca las ve.

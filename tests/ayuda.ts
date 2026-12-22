@@ -142,3 +142,12 @@ export function tokenStaff(s: ServidorPrueba, rol: 'ADMIN' | 'GESTOR' | 'MEDICO'
   if (!m.has(clave)) m.set(clave, staffListo(s, rol, { profesionalId }).then((r) => r.token));
   return m.get(clave)!;
 }
+
+// Conversación en la que el asistente ya hizo las preguntas de la plantilla de la especialidad (bloque 5).
+export function trasSeguimiento(texto: string): { rol: 'paciente' | 'asistente'; texto: string }[] {
+  return [
+    { rol: 'paciente', texto },
+    { rol: 'asistente', texto: 'Para que tu médico llegue preparado, ¿me cuentas un poco más?' },
+    { rol: 'paciente', texto: 'No sé decirte más' },
+  ];
+}

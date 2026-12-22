@@ -5,7 +5,7 @@ import { responderChat } from '../../server/asistente/chat';
 import type { Asistente, PropuestaAsistente } from '../../server/asistente/tipos';
 import { ESCENARIOS } from '../../server/evals/escenarios';
 import { fallosDeEscenario } from '../../server/evals/evaluar';
-import { bdConDatos } from '../ayuda';
+import { bdConDatos, trasSeguimiento } from '../ayuda';
 
 function iaTraviesa(p: Partial<PropuestaAsistente> | undefined): Asistente & { llamadas: number } {
   return {
@@ -49,7 +49,7 @@ describe('Escenarios de simulación con una IA que se equivoca a propósito', ()
 
   it('cuando se ajusta la especialidad, se explica en el idioma del paciente', async () => {
     const e = ESCENARIOS.find((x) => x.id === 'back-pain-no-report-en')!;
-    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), [{ rol: 'paciente', texto: e.mensajes[0] }], e.contexto);
+    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), trasSeguimiento(e.mensajes[0]), e.contexto);
     assert.match(r.mensaje, /The right first step is a consultation with Traumatología/);
     assert.ok(r.recomendacion?.ajuste);
   });
@@ -63,13 +63,13 @@ describe('Escenarios de simulación con una IA que se equivoca a propósito', ()
 
   it('elige médicos de la subespecialidad adecuada', async () => {
     const e = ESCENARIOS.find((x) => x.id === 'rodilla-adulto-es')!;
-    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), [{ rol: 'paciente', texto: e.mensajes[0] }], e.contexto);
+    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), trasSeguimiento(e.mensajes[0]), e.contexto);
     assert.deepEqual(r.recomendacion?.profesionales.map((p) => p.nombre), ['Dr. Carlos Alberto Encinas Ullán']);
   });
 
   it('un menor con problema de huesos va a Traumatología Infantil con su especialista', async () => {
     const e = ESCENARIOS.find((x) => x.id === 'nino-tobillo-es')!;
-    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), [{ rol: 'paciente', texto: e.mensajes[0] }], e.contexto);
+    const r = await responderChat(db, iaTraviesa(e.propuestaAdversaria), trasSeguimiento(e.mensajes[0]), e.contexto);
     assert.deepEqual(r.recomendacion?.profesionales.map((p) => p.nombre), ['Dr. Javier Albiñana Cilveti']);
   });
 

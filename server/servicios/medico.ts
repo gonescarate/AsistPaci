@@ -2,6 +2,7 @@
 import { edadEnMeses, parsearFechaNacimiento } from '../../src/logica/menores';
 import type { Servicios } from '../api/servicios';
 import type { BD } from '../db/conexion';
+import { cargarPlantillas } from './plantillas';
 
 // Un médico solo ve a los pacientes con cita o solicitud asignada a él.
 export function esPacienteDelMedico(db: BD, pacienteId: number, profesionalId: number): boolean {
@@ -57,7 +58,19 @@ export function fichaPaciente(srv: Servicios, pacienteId: number, profesionalId:
     };
   });
 
+  // Cuestionarios previos (bloque 5): cada respuesta con su pregunta.
+  const plantillas = cargarPlantillas(db);
+  const cuestionarios = (db.prepare(
+    `SELECT q.cita_id AS citaId, q.plantilla_id AS plantillaId, q.respuestas, q.completado_en AS completadoEn
+     FROM cuestionario_previo q JOIN cita c ON c.id = q.cita_id WHERE c.paciente_id = ? AND c.profesional_id = ? ORDER BY q.id DESC`,
+  ).all(pacienteId, profesionalId) as { citaId: number; plantillaId: number; respuestas: string; completadoEn: string }[]).map((q) => {
+    const r = JSON.parse(q.respuestas) as Record<string, string>;
+    const preguntas = plantillas.find((t) => t.id === q.plantillaId)?.preguntas ?? [];
+    return { citaId: q.citaId, completadoEn: q.completadoEn, respuestas: preguntas.map((p) => ({ pregunta: p.es, respuesta: r[p.clave] ?? 'Sin respuesta' })) };
+  });
+
   return {
+    cuestionarios,
     paciente: {
       id: pacienteId, nombre: p.nombre, apellidos: p.apellidos, edadMeses: nacimiento ? edadEnMeses(nacimiento, ahora) : null,
       sexo: p.sexo, idioma: p.idioma, alergias: p.alergias, medicacion: p.medicacion, tipoPago: p.tipo_pago, aseguradora: p.aseguradora,
