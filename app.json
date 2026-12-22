@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "_tmpapp",
-    "slug": "_tmpapp",
+    "name": "MPC Hospital",
+    "slug": "mpc-hospital",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,6 +20,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "scheme": "mpchospital",
+    "experiments": {
+      "typedRoutes": true
     }
   }
 }
