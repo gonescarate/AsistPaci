@@ -92,7 +92,11 @@ export function rutasAgenda(r: Enrutador, srv: Servicios) {
        WHERE c.profesional_id = ? AND c.inicio < ? AND c.fin > ? ORDER BY c.inicio`,
     ).all(id, hasta.toISOString(), desde.toISOString()) as { resumen: string | null }[];
     return {
-      citas: citas.map((c) => ({ ...c, motivo: c.resumen ? c.resumen.split('\n')[0].slice(0, 140) : null, resumen: undefined })),
+      // El ADMIN no ve el motivo clínico (bloque 7).
+      citas: citas.map((c) => ({
+        ...c, motivo: c.resumen && ctx.staff!.rol !== 'ADMIN' ? c.resumen.split('\n')[0].replace(/^Motivo: /, '').slice(0, 140) : null,
+        resumen: undefined,
+      })),
       huecos: huecosLibres(db, id, desde, hasta, ctx.ahora),
       ausencias: db.prepare('SELECT id, desde, hasta, motivo FROM ausencia WHERE profesional_id = ? AND hasta > ? AND desde < ? ORDER BY desde')
         .all(id, desde.toISOString(), hasta.toISOString()),

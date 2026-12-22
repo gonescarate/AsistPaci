@@ -43,6 +43,8 @@ export const MATRIZ: { metodo: string; ruta: string; roles: Rol[]; cuerpo?: unkn
   // Bloque 5 — plantillas de resumen.
   { metodo: 'GET', ruta: '/api/admin/plantillas', roles: ['ADMIN'] },
   { metodo: 'PUT', ruta: '/api/admin/plantillas/999999', roles: ['ADMIN'], cuerpo: { validada: false } },
+  // Bloque 7 — registro de accesos.
+  { metodo: 'GET', ruta: '/api/admin/registro', roles: ['ADMIN'] },
 ];
 
 describe('Permisos por rol en los endpoints del personal', () => {

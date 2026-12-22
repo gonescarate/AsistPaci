@@ -8,16 +8,16 @@ export class ErrorHttp extends Error {
   }
 }
 
-// Límite del cuerpo de una petición: 10 informes de hasta 10 MB en base64 caben de sobra.
-const LIMITE_CUERPO = 150 * 1024 * 1024;
+// Límite del cuerpo de una petición (bloque 7): 2 MB normalmente (el chat más largo cabe); las rutas con subida de informes declaran uno mayor.
+export const LIMITE_CUERPO = 2 * 1024 * 1024;
 
-export async function leerJson(req: IncomingMessage): Promise<unknown> {
+export async function leerJson(req: IncomingMessage, limite = LIMITE_CUERPO): Promise<unknown> {
   const tipo = req.headers['content-type'] ?? '';
   const trozos: Buffer[] = [];
   let total = 0;
   for await (const t of req) {
     total += (t as Buffer).length;
-    if (total > LIMITE_CUERPO) throw new ErrorHttp(413, 'La petición es demasiado grande');
+    if (total > limite) throw new ErrorHttp(413, 'La petición es demasiado grande');
     trozos.push(t as Buffer);
   }
   if (total === 0) return {};

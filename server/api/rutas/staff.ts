@@ -22,7 +22,7 @@ const CambioProfesional = z.object({
 export function rutasStaff(r: Enrutador, srv: Servicios) {
   const { db, cif } = srv;
 
-  r.ruta('GET', '/api/gestor/solicitudes', ['GESTOR', 'ADMIN'], () => {
+  r.ruta('GET', '/api/gestor/solicitudes', ['GESTOR', 'ADMIN'], (ctx) => {
     const filas = db.prepare(
       `SELECT s.id, s.estado, s.prioridad, s.creada_en AS creadaEn, s.le_llamamos AS leLlamamos, s.telefono_contacto AS telefono,
          s.preferencia_dias AS preferenciaDias, s.preferencia_horario AS preferenciaHorario, s.modalidad,
@@ -36,7 +36,11 @@ export function rutasStaff(r: Enrutador, srv: Servicios) {
        LEFT JOIN especialidad e ON e.id = s.especialidad_id
        WHERE s.estado IN ('PENDIENTE', 'CONTACTADO')`,
     ).all() as { prioridad: number; creadaEn: string; leLlamamos: number; telefono: string }[];
-    return ordenarPorPrioridad(filas).map((f) => ({ ...f, leLlamamos: f.leLlamamos === 1, telefono: cif.descifrar(f.telefono) }));
+    // Bloque 7: el ADMIN gestiona, pero no ve datos clínicos (el resumen del triaje solo lo ven los gestores).
+    const clinico = ctx.staff!.rol !== 'ADMIN';
+    return ordenarPorPrioridad(filas).map((f) => ({
+      ...f, leLlamamos: f.leLlamamos === 1, telefono: cif.descifrar(f.telefono), ...(clinico ? {} : { resumenTriaje: null }),
+    }));
   });
 
   r.ruta('PATCH', '/api/gestor/solicitudes/:id', ['GESTOR', 'ADMIN'], async (ctx) => {

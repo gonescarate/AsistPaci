@@ -66,6 +66,17 @@ const NuevaCita = z.object({
 
 const MIMES_DOCUMENTO = ['application/pdf', 'image/jpeg', 'image/png'];
 const MAX_BYTES_DOCUMENTO = 10 * 1024 * 1024;
+// Bloque 7: en total, como mucho 40 MB de informes por envío (en base64 ocupan un tercio más).
+const MAX_BYTES_TOTAL = 40 * 1024 * 1024;
+const LIMITE_PETICION_DOCUMENTOS = 56 * 1024 * 1024;
+
+// El contenido tiene que ser de verdad del tipo declarado (firma de los primeros bytes).
+export function tipoReal(datos: Buffer): string | null {
+  if (datos.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  if (datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff) return 'image/jpeg';
+  if (datos.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  return null;
+}
 
 const NuevaConsulta = z.object({
   tipo: z.enum(['CHEQUEO', 'VIAJERO', 'SEGUNDA_OPINION', 'INTERNACIONAL']),
@@ -243,8 +254,10 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
       if (!MIMES_DOCUMENTO.includes(d.mime)) throw new ErrorHttp(400, `Formato no admitido: ${d.nombre} (PDF, JPG o PNG)`);
       const datos = Buffer.from(d.base64, 'base64');
       if (datos.length === 0 || datos.length > MAX_BYTES_DOCUMENTO) throw new ErrorHttp(400, `${d.nombre}: máximo 10 MB`);
+      if (tipoReal(datos) !== d.mime) throw new ErrorHttp(400, `${d.nombre}: el contenido no es un ${d.mime === 'application/pdf' ? 'PDF' : d.mime === 'image/png' ? 'PNG' : 'JPG'} válido`);
       return { ...d, datos };
     });
+    if (archivos.reduce((t, a) => t + a.datos.length, 0) > MAX_BYTES_TOTAL) throw new ErrorHttp(400, 'En total, como mucho 40 MB de informes por envío');
     const equipo = EQUIPO_DESTINO[c.tipo];
     const codigoSeguimiento = randomUUID();
     const id = srv.enTransaccion(() => {
@@ -265,7 +278,7 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
       return consultaId;
     });
     return { id, equipoDestino: equipo, documentos: archivos.length, codigoSeguimiento };
-  });
+  }, { limiteCuerpo: LIMITE_PETICION_DOCUMENTOS });
 
   // Estado de lo pedido a partir de códigos de seguimiento (lista del dispositivo, también sin cuenta).
   r.ruta('GET', '/api/seguimiento', 'publico', ({ query }) => {

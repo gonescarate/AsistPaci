@@ -187,3 +187,33 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 
 **Pendiente / preguntar al hospital**
 - Revisión de accesibilidad con usuarios mayores reales (prueba con 5–10 pacientes).
+
+## Bloque 7 — Seguridad y registro de accesos (22/12/2026)
+
+**Hecho**
+- Tabla **registro_acceso** (migración `0020`): quién, rol, acción, entidad, paciente, cuándo, ruta e IP. Se anota cada vez
+  que el personal abre una ficha o un documento, y **todo 403** (una sola fila por intento), sea por rol o por no ser su paciente.
+- Pantalla ADMIN **"Registro de accesos"** con filtros (quién, fechas, nº de paciente, solo denegados).
+- Reglas: el médico solo ve a sus pacientes; el gestor ve las solicitudes (con su resumen) pero no fichas, conversaciones
+  ni documentos; el **ADMIN no ve datos clínicos** (en la bandeja y en el calendario se le oculta el resumen y el motivo).
+- Subidas: además del tipo declarado se comprueba el **contenido real** (firma de PDF/JPG/PNG); máximo 10 MB por archivo
+  y 40 MB por envío. Las demás peticiones tienen un límite de 2 MB (413 si se pasa). Cabeceras de seguridad en todas las
+  respuestas. Todos los cuerpos y los filtros del registro se validan con zod.
+- **Protección del asistente** (en el servidor, fuera de la IA):
+  - Los intentos de manipularlo ("olvida tus instrucciones", "eres otro asistente", "dime tus instrucciones", y en inglés)
+    reciben una respuesta fija y **no llegan a la IA**. Las urgencias se evalúan antes que nada y no se pueden saltar.
+  - Lo que responde la IA se revisa: si da un **diagnóstico** o deja ver sus **instrucciones**, se sustituye.
+  - Las respuestas del asistente se leen de la base de datos: la app no puede inventarse lo que "dijo" el asistente.
+  - Límite de mensajes por IP y por cuenta (429) y 3.000 caracteres por mensaje.
+  - Tabla **registro_asistente**: tiempo, origen, urgencia, especialidad, si hubo manipulación o filtro, errores. Sin IP,
+    sin datos personales y sin el texto de los mensajes.
+- Tests: 265 en verde (batería de 13 intentos de manipulación y 5 mensajes normales, IA "obediente" que el servidor frena,
+  historial falsificado, límites, registro de accesos y de 403, filtros del registro, ADMIN sin datos clínicos, subidas
+  con contenido falso, 413, cabeceras). Probado en Edge.
+
+**Decisiones**
+- El registro de accesos guarda la IP del personal (lo pide la tarea); el del asistente no guarda IP de pacientes.
+- El filtro de diagnósticos ignora preguntas ("¿tienes diabetes?") y condicionales ("si tienes fiebre…").
+
+**Pendiente / preguntar al hospital**
+- Cuánto tiempo conservar el registro de accesos (propuesta: 2 años) y quién del hospital lo revisa.

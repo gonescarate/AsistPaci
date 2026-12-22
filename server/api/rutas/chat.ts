@@ -36,9 +36,22 @@ export function conversacionAccesible(srv: Servicios, ctx: Ctx, id: number, clav
 export function rutasChat(r: Enrutador, srv: Servicios) {
   const { db } = srv;
 
+  // Registro de actividad del asistente (bloque 7): sin datos personales, sin IP y sin el texto de los mensajes.
+  const registrarActividad = (a: {
+    origen: string; duracionMs?: number; urgencia?: string | null; especialidad?: string | null; manipulacion?: boolean;
+    filtrado?: string | null; error?: string; conCuenta: boolean;
+  }) => {
+    db.prepare(
+      `INSERT INTO registro_asistente (creado_en, origen, duracion_ms, urgencia, recomendo, especialidad, manipulacion, filtrado, error, con_cuenta)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(srv.ahora().toISOString(), a.origen, a.duracionMs ?? null, a.urgencia ?? null, a.especialidad ? 1 : 0, a.especialidad ?? null,
+      a.manipulacion ? 1 : 0, a.filtrado ?? null, a.error ?? null, a.conCuenta ? 1 : 0);
+  };
+
   r.ruta('POST', '/api/chat', 'pacienteOpcional', async (ctx) => {
     const entrada = validar(Chat, await ctx.cuerpo());
     if (!srv.limites.chatIp.permitir(ctx.ip) || (ctx.paciente && !srv.limites.chatCuenta.permitir(String(ctx.paciente.cuentaId)))) {
+      registrarActividad({ origen: 'bloqueo', error: 'LIMITE', conCuenta: Boolean(ctx.paciente) });
       throw new ErrorHttp(429, 'Has enviado muchos mensajes seguidos. Espera unos minutos o llama al 913 548 990.');
     }
     let contexto = entrada.contexto;
@@ -62,12 +75,30 @@ export function rutasChat(r: Enrutador, srv: Servicios) {
       conv = { id, cuenta_id: ctx.paciente?.cuentaId ?? null, clave_hash: '' };
     }
 
-    // Guarda los mensajes nuevos (la app envía la conversación completa).
+    // Guarda los mensajes nuevos (la app envía la conversación completa). Bloque 7: solo se aceptan mensajes nuevos
+    // del paciente; las respuestas del asistente salen siempre de lo guardado, así nadie puede inventarse lo que "dijo".
     const guardados = (db.prepare('SELECT COUNT(*) AS n FROM mensaje WHERE conversacion_id = ?').get(conv.id) as { n: number }).n;
     const insertar = db.prepare('INSERT INTO mensaje (conversacion_id, rol, texto, creado_en) VALUES (?, ?, ?, ?)');
-    for (const m of entrada.mensajes.slice(guardados)) insertar.run(conv.id, m.rol, m.texto, iso);
+    const nuevos = entrada.mensajes.slice(guardados).filter((m) => m.rol === 'paciente');
+    if (nuevos.length === 0) throw new ErrorHttp(400, 'Escribe tu mensaje');
+    for (const m of nuevos) insertar.run(conv.id, m.rol, m.texto, iso);
+    const historial = (db.prepare('SELECT rol, texto FROM mensaje WHERE conversacion_id = ? ORDER BY id').all(conv.id) as
+      { rol: 'paciente' | 'asistente'; texto: string }[]).map((m) => ({ rol: m.rol, texto: m.texto }));
 
-    const { interno, ...respuesta } = await responderChat(db, srv.dep.asistente, entrada.mensajes, contexto);
+    const inicio = Date.now();
+    let resultado: Awaited<ReturnType<typeof responderChat>>;
+    try {
+      resultado = await responderChat(db, srv.dep.asistente, historial, contexto);
+    } catch (e) {
+      registrarActividad({ origen: 'error', error: 'ERROR', duracionMs: Date.now() - inicio, conCuenta: Boolean(ctx.paciente) });
+      throw e;
+    }
+    const { interno, ...respuesta } = resultado;
+    registrarActividad({
+      origen: respuesta.origen, duracionMs: Date.now() - inicio, urgencia: respuesta.urgencia?.nivel ?? null, especialidad: respuesta.recomendacion?.especialidad ?? null,
+      manipulacion: interno?.proteccion === 'MANIPULACION', filtrado: interno?.proteccion && interno.proteccion !== 'MANIPULACION' ? interno.proteccion : null,
+      conCuenta: Boolean(ctx.paciente),
+    });
     insertar.run(conv.id, 'asistente', respuesta.mensaje, new Date(ctx.ahora.getTime() + 1).toISOString());
     db.prepare(
       `UPDATE conversacion SET actualizada_en = ?, urgencia = COALESCE(?, urgencia), especialidad_sugerida = COALESCE(?, especialidad_sugerida),

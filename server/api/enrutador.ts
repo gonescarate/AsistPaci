@@ -31,11 +31,11 @@ export type Manejador = (ctx: Ctx) => unknown | Promise<unknown>;
 export interface Resolutores {
   paciente(token: string, ahora: Date): SesionPaciente | null;
   staff(token: string, ahora: Date): SesionStaff | null;
-  // Se llama cuando el personal intenta algo sin permiso (registro de accesos, bloque 7).
+  // Se llama con cada acceso denegado (403) para el registro de accesos (bloque 7). No registra dos veces el mismo.
   denegado?(ctx: Ctx, motivo: string): void;
 }
 
-interface Ruta { metodo: string; patron: RegExp; acceso: Acceso; fn: Manejador }
+interface Ruta { metodo: string; patron: RegExp; acceso: Acceso; fn: Manejador; limiteCuerpo?: number }
 
 const CABECERAS_SEGURIDAD: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -60,8 +60,8 @@ export class Enrutador {
 
   constructor(private readonly resolutores: Resolutores, private readonly opciones: { origenes: string[]; reloj: () => Date }) {}
 
-  ruta(metodo: string, patron: string, acceso: Acceso, fn: Manejador) {
-    this.rutas.push({ metodo, patron: new RegExp(`^${patron.replace(/:\w+/g, '([\\w-]+)')}$`), acceso, fn });
+  ruta(metodo: string, patron: string, acceso: Acceso, fn: Manejador, opciones: { limiteCuerpo?: number } = {}) {
+    this.rutas.push({ metodo, patron: new RegExp(`^${patron.replace(/:\w+/g, '([\\w-]+)')}$`), acceso, fn, limiteCuerpo: opciones.limiteCuerpo });
   }
 
   private cabecerasCors(req: IncomingMessage): Record<string, string> {
@@ -88,6 +88,7 @@ export class Enrutador {
       res.end(JSON.stringify(cuerpo));
     };
 
+    let ctxActual: Ctx | null = null;
     try {
       if (req.method === 'OPTIONS') {
         res.writeHead(204, base);
@@ -101,9 +102,10 @@ export class Enrutador {
         const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? null;
         const ctx: Ctx = {
           req, params: m.slice(1), query: url.searchParams, ip: req.socket.remoteAddress ?? 'desconocida', ahora,
-          cuerpo: () => leerJson(req), cookies: leerCookies(req.headers.cookie), ponerCookie: (c) => cookiesNuevas.push(c),
+          cuerpo: () => leerJson(req, r.limiteCuerpo), cookies: leerCookies(req.headers.cookie), ponerCookie: (c) => cookiesNuevas.push(c),
           paciente: null, staff: null,
         };
+        ctxActual = ctx;
         if (r.acceso === 'paciente' || r.acceso === 'pacienteOpcional') {
           ctx.paciente = token ? this.resolutores.paciente(token, ahora) : null;
           if (r.acceso === 'paciente' && !ctx.paciente) throw new ErrorHttp(401, 'Inicia sesión para continuar');
@@ -119,8 +121,12 @@ export class Enrutador {
       }
       enviar(404, { error: 'Ruta no encontrada' });
     } catch (e) {
-      if (e instanceof ErrorHttp) return enviar(e.estado, { error: e.message });
-      console.error(e);
+      if (e instanceof ErrorHttp) {
+        if (e.estado === 403 && ctxActual) this.resolutores.denegado?.(ctxActual, e.message);
+        return enviar(e.estado, { error: e.message });
+      }
+      // Sin volcar el objeto entero: solo el tipo y el mensaje del error.
+      console.error('Error interno:', (e as Error).name, (e as Error).message);
       enviar(500, { error: 'Error interno del servidor' });
     }
   }

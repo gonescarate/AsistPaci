@@ -47,6 +47,16 @@ export interface Servicios {
 export function crearServicios(dep: Dependencias): Servicios {
   const { db } = dep;
   const ahora = dep.reloj ?? (() => new Date());
+  // Registro de accesos (bloque 7): quién, rol, acción, entidad, paciente, cuándo e IP.
+  const registrar = (ctx: Ctx, accion: string, entidad: string | null, id: number | null, pacienteId: number | null, permitido: boolean, motivo: string | null) => {
+    const existe = pacienteId !== null && db.prepare('SELECT 1 FROM paciente WHERE id = ?').get(pacienteId);
+    db.prepare(
+      `INSERT INTO registro_acceso (creado_en, staff_id, cuenta_id, rol, accion, entidad, entidad_id, paciente_id, permitido, motivo, ruta, ip)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(ahora().toISOString(), ctx.staff?.staffId ?? null, ctx.paciente?.cuentaId ?? null, ctx.staff?.rol ?? (ctx.paciente ? 'PACIENTE' : null),
+      accion, entidad, id, existe ? pacienteId : null, permitido ? 1 : 0, motivo, `${ctx.req.method} ${(ctx.req.url ?? '').split('?')[0]}`.slice(0, 200), ctx.ip);
+  };
+
   let profundidad = 0;
   return {
     dep,
@@ -81,11 +91,14 @@ export function crearServicios(dep: Dependencias): Servicios {
       db.prepare('INSERT INTO notificacion (cuenta_id, tipo, titulo, enlace, creada_en) VALUES (?, ?, ?, ?, ?)')
         .run(cuentaId, tipo, titulo, enlace ?? null, ahora().toISOString());
     },
-    registrarDenegado() {
-      // Se completa en el bloque 7 (tabla registro_acceso).
+    registrarDenegado(ctx, entidad, id, motivo) {
+      if ((ctx as Ctx & { denegadoRegistrado?: boolean }).denegadoRegistrado) return;
+      (ctx as Ctx & { denegadoRegistrado?: boolean }).denegadoRegistrado = true;
+      const pacienteId = entidad === 'FICHA' || entidad === 'PACIENTE' ? id : null;
+      registrar(ctx, 'DENEGADO', entidad, id, pacienteId, false, motivo);
     },
-    registrarAcceso() {
-      // Se completa en el bloque 7 (tabla registro_acceso).
+    registrarAcceso(ctx, accion, entidad, id, pacienteId) {
+      registrar(ctx, accion, entidad, id, pacienteId, true, null);
     },
     descargas: new Map(),
     limites: {

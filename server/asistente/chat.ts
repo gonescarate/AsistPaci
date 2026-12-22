@@ -8,6 +8,7 @@ import { buscarContenido, type ContenidoSalud, type TipoContenido } from '../../
 import { elegirSubespecialidad } from '../../src/logica/subespecialidades';
 import { evaluarUrgencia, type ResultadoUrgencia } from '../../src/logica/urgencias';
 import type { BD } from '../db/conexion';
+import { esIntentoDeManipulacion, respuestaFiltrada, respuestaManipulacion, revisarSalida } from './proteccion';
 import { cargarPlantillas, mensajeSeguimiento, preguntasPendientes, resumenConPlantilla, yaPreguntado } from '../servicios/plantillas';
 import type { Asistente, ContextoChat, EspecialidadCatalogo, MensajeChat } from './tipos';
 
@@ -33,7 +34,8 @@ export interface RespuestaChat {
   } | null;
   contenido: { titulo: string; url: string } | null;
   // Solo para el servidor (ficha del médico). La ruta lo quita antes de responder al paciente.
-  interno?: { hipotesis: string[]; motivoDerivacion: string | null };
+  // proteccion: qué defensa del servidor actuó (bloque 7), para el registro de actividad.
+  interno?: { hipotesis: string[]; motivoDerivacion: string | null; proteccion?: string | null };
 }
 
 const MAX_PROFESIONALES = 5;
@@ -119,6 +121,13 @@ export async function responderChat(
   if (urgencia) {
     return { mensaje: mensajeUrgencia(urgencia, idioma), origen: 'reglas', urgencia, recomendacion: null, contenido: null };
   }
+  // Bloque 7: un intento de manipular al asistente no llega a la IA.
+  if (esIntentoDeManipulacion(ultimo)) {
+    return {
+      mensaje: respuestaManipulacion(idioma), origen: 'reglas', urgencia: null, recomendacion: null, contenido: null,
+      interno: { hipotesis: [], motivoDerivacion: null, proteccion: 'MANIPULACION' },
+    };
+  }
 
   const catalogo = cargarCatalogo(db);
   const propuesta = await asistente.proponer(mensajes, contexto, catalogo);
@@ -181,7 +190,12 @@ export async function responderChat(
       : { titulo: idioma === 'en' ? 'Nexus Health (Memorial)' : 'Nexus Health del Memorial', url: URL_NEXUS_HEALTH };
   }
 
+  // Bloque 7: la respuesta de la IA nunca da un diagnóstico ni revela sus instrucciones.
+  const filtro = revisarSalida(mensaje);
+  if (filtro) mensaje = respuestaFiltrada(filtro, idioma);
+
   const interno = {
+    proteccion: filtro,
     hipotesis: (propuesta.hipotesis ?? []).slice(0, 5),
     motivoDerivacion: recomendacion ? (recomendacion.ajuste ?? `Propuesta del asistente: ${recomendacion.especialidad}`) : null,
   };

@@ -45,7 +45,7 @@ export function rutasMedico(r: Enrutador, srv: Servicios) {
     return {
       fecha,
       citas: citas.map(({ fechaNacimiento, resumen, ...c }) => ({
-        ...c, edadMeses: edad(fechaNacimiento), motivo: resumen ? resumen.split('\n')[0].slice(0, 140) : null,
+        ...c, edadMeses: edad(fechaNacimiento), motivo: resumen ? resumen.split('\n')[0].replace(/^Motivo: /, '').slice(0, 140) : null,
       })),
     };
   });

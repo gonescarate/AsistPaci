@@ -9,6 +9,7 @@ import { rutasCuenta } from './rutas/cuenta';
 import { rutasDev } from './rutas/dev';
 import { rutasMedico } from './rutas/medico';
 import { rutasPlantillas } from './rutas/plantillas';
+import { rutasRegistro } from './rutas/registro';
 import { rutasPedidos } from './rutas/pedidos';
 import { rutasPersonal } from './rutas/personal';
 import { rutasPublicas } from './rutas/publicas';
@@ -35,6 +36,10 @@ export function crearApp(dep: Dependencias): { servidor: ReturnType<typeof creat
           | { id: number; rol: Rol; profesional_id: number | null } | undefined;
         return u ? { sesionId: s.id, staffId: u.id, rol: u.rol, profesionalId: u.profesional_id } : null;
       },
+      // Bloque 7: todo 403 queda en el registro de accesos.
+      denegado(ctx, motivo) {
+        srv.registrarDenegado(ctx, 'RUTA', null, motivo);
+      },
     },
     { origenes: dep.config.origenes, reloj: srv.ahora },
   );
@@ -49,6 +54,7 @@ export function crearApp(dep: Dependencias): { servidor: ReturnType<typeof creat
   rutasAgenda(r, srv);
   rutasMedico(r, srv);
   rutasPlantillas(r, srv);
+  rutasRegistro(r, srv);
   rutasDev(r, srv);
 
   return { servidor: createServer((req, res) => void r.manejar(req, res)), srv };

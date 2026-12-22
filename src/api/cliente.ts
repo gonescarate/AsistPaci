@@ -182,6 +182,12 @@ export interface Cuestionario {
   citaId: number; inicio: string; especialidad: string; paciente: string; preguntas: { clave: string; texto: string }[];
   respuestas: Record<string, string> | null; completadoEn: string | null; editable: boolean;
 }
+// Registro de accesos (bloque 7).
+export interface FilaRegistro {
+  id: number; creadoEn: string; rol: string | null; accion: string; entidad: string | null; entidadId: number | null; pacienteId: number | null;
+  permitido: boolean; motivo: string | null; ruta: string | null; ip: string | null; staffId: number | null; persona: string | null; email: string | null;
+  paciente: string | null;
+}
 export interface InformacionMedico { id: number; texto: string; creadaEn: string; leidaEn: string | null; profesional: string; paciente: string }
 
 export interface Tokens { acceso: string; accesoExpira: string; renovacion?: string; cuentaNueva?: boolean }
@@ -281,6 +287,8 @@ export const api = {
   cuestionario: (citaId: number) => llamar<Cuestionario>('GET', `/api/cuenta/citas/${citaId}/cuestionario`),
   enviarCuestionario: (citaId: number, respuestas: Record<string, string>) =>
     llamar<{ respondidas: number }>('PUT', `/api/cuenta/citas/${citaId}/cuestionario`, { respuestas }),
+  registro: (token: string, filtros: Record<string, string>) =>
+    llamar<FilaRegistro[]>('GET', `/api/admin/registro?${new URLSearchParams(filtros).toString()}`, undefined, token),
   // Paciente: información aprobada por su médico.
   informacion: () => llamar<InformacionMedico[]>('GET', '/api/cuenta/informacion'),
 };
