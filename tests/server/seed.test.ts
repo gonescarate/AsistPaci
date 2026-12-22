@@ -69,7 +69,7 @@ describe('Seed con los datos reales del Memorial (§1)', () => {
     sembrarFicticios(db, { desde: new Date('2027-01-11T00:00:00Z'), dias: 5 });
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM profesional'), 136);
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM center'), 12);
-    assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM staff_user'), 2);
+    assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM staff_user'), 0, 'el seed ya no crea personal de demo (bloque 2)');
   });
 });
 

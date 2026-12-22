@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { contar, idDe, levantar, llamar, pacienteListo } from '../ayuda';
+import { contar, idDe, levantar, llamar, pacienteListo, tokenStaff } from '../ayuda';
 
 const ANONIMO = { nombre: 'Paciente Ficticio', telefono: '600111222' };
 
@@ -158,13 +158,13 @@ describe('API · modo SOLICITUD y bandeja de gestores (§6, §8, §4)', () => {
   it('la bandeja exige rol GESTOR o ADMIN', async () => {
     assert.equal((await llamar(s.base, 'GET', '/api/gestor/solicitudes')).estado, 401);
     assert.equal((await llamar(s.base, 'GET', '/api/gestor/solicitudes', undefined, 'token-falso')).estado, 401);
-    assert.equal((await llamar(s.base, 'GET', '/api/admin/pendientes', undefined, 'gestor-demo')).estado, 403);
+    assert.equal((await llamar(s.base, 'GET', '/api/admin/pendientes', undefined, await tokenStaff(s, 'GESTOR'))).estado, 403);
   });
 
   it('la bandeja ordena por prioridad y muestra el teléfono descifrado', async () => {
     const { token } = await pacienteListo(s, 'preferente@ejemplo.test', { telefono: '600999888' });
     await llamar(s.base, 'POST', '/api/solicitudes', { profesionalId: cardiologa(), prioridad: 1, resumenTriaje: 'preferente' }, token);
-    const { estado, datos } = await llamar(s.base, 'GET', '/api/gestor/solicitudes', undefined, 'gestor-demo');
+    const { estado, datos } = await llamar(s.base, 'GET', '/api/gestor/solicitudes', undefined, await tokenStaff(s, 'GESTOR'));
     assert.equal(estado, 200);
     assert.equal(datos[0].prioridad, 1);
     assert.equal(datos[0].telefono, '600999888');
@@ -176,12 +176,12 @@ describe('API · modo SOLICITUD y bandeja de gestores (§6, §8, §4)', () => {
     const { token } = await pacienteListo(s, 'estados@ejemplo.test');
     const { datos: nueva } = await llamar(s.base, 'POST', '/api/solicitudes', { profesionalId: cardiologa() }, token);
     const ruta = `/api/gestor/solicitudes/${nueva.id}`;
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, 'gestor-demo')).estado, 409);
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONTACTADO', nota: 'Llamado' }, 'gestor-demo')).estado, 200);
-    const ok = await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, 'gestor-demo');
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, await tokenStaff(s, 'GESTOR'))).estado, 409);
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONTACTADO', nota: 'Llamado' }, await tokenStaff(s, 'GESTOR'))).estado, 200);
+    const ok = await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, await tokenStaff(s, 'GESTOR'));
     assert.equal(ok.estado, 200);
     assert.equal(ok.datos.mycareRef, `MOCK-MYCARE-SOLICITUD-${nueva.id}`);
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'DESCARTADA' }, 'gestor-demo')).estado, 409);
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'DESCARTADA' }, await tokenStaff(s, 'GESTOR'))).estado, 409);
   });
 });
 
@@ -255,7 +255,7 @@ describe('API · panel ADMIN (§1, §11)', () => {
   const s = levantar();
 
   it('lista profesionales pendientes, especialidades por decidir y temas pendientes', async () => {
-    const { estado, datos } = await llamar(s.base, 'GET', '/api/admin/pendientes', undefined, 'admin-demo');
+    const { estado, datos } = await llamar(s.base, 'GET', '/api/admin/pendientes', undefined, await tokenStaff(s, 'ADMIN'));
     assert.equal(estado, 200);
     assert.equal(datos.profesionales.length, 136);
     assert.equal(datos.profesionales[0].especialidad, null, 'los que no tienen especialidad salen primero');
@@ -265,20 +265,20 @@ describe('API · panel ADMIN (§1, §11)', () => {
 
   it('el hospital completa y confirma un profesional; asignar especialidad lo activa', async () => {
     const id = idDe(s.db, 'profesional', 'Dra. Estela Bejerano Hoyo');
-    const r = await llamar(s.base, 'PATCH', `/api/admin/profesionales/${id}`, { idiomas: ['es', 'en'], videollamada: true, duracionConsultaMin: 20, confirmar: true }, 'admin-demo');
+    const r = await llamar(s.base, 'PATCH', `/api/admin/profesionales/${id}`, { idiomas: ['es', 'en'], videollamada: true, duracionConsultaMin: 20, confirmar: true }, await tokenStaff(s, 'ADMIN'));
     assert.equal(r.estado, 200);
     const p = s.db.prepare('SELECT idiomas, videollamada, duracion_consulta_min, pendiente_confirmar FROM profesional WHERE id = ?').get(id);
     assert.deepEqual({ ...(p as object) }, { idiomas: '["es","en"]', videollamada: 1, duracion_consulta_min: 20, pendiente_confirmar: 0 });
     const otro = idDe(s.db, 'profesional', 'Dra. Teresa Sánchez Rodríguez');
-    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/profesionales/${otro}`, { confirmar: true }, 'admin-demo')).estado, 400);
-    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/profesionales/${otro}`, { especialidad: 'Medicina Interna' }, 'admin-demo')).estado, 200);
+    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/profesionales/${otro}`, { confirmar: true }, await tokenStaff(s, 'ADMIN'))).estado, 400);
+    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/profesionales/${otro}`, { especialidad: 'Medicina Interna' }, await tokenStaff(s, 'ADMIN'))).estado, 200);
     assert.equal(contar(s.db, 'SELECT COUNT(*) AS n FROM profesional WHERE id = ? AND activo = 1', otro), 1);
   });
 
   it('decidir una especialidad pendiente y marcar un tema como resuelto', async () => {
     const id = idDe(s.db, 'especialidad', 'Genética Clínica');
-    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/especialidades/${id}`, { activa: true }, 'admin-demo')).estado, 200);
-    assert.equal((await llamar(s.base, 'PATCH', '/api/admin/temas/acceso-api', { estado: 'RESUELTO' }, 'admin-demo')).estado, 200);
+    assert.equal((await llamar(s.base, 'PATCH', `/api/admin/especialidades/${id}`, { activa: true }, await tokenStaff(s, 'ADMIN'))).estado, 200);
+    assert.equal((await llamar(s.base, 'PATCH', '/api/admin/temas/acceso-api', { estado: 'RESUELTO' }, await tokenStaff(s, 'ADMIN'))).estado, 200);
   });
 });
 
@@ -287,7 +287,7 @@ describe('API · seguimiento con códigos (dispositivo)', () => {
 
   it('el estado se consulta con el código, sin nombre ni teléfono', async () => {
     const a = await llamar(s.base, 'POST', '/api/solicitudes', { paciente: ANONIMO, leLlamamos: true, aceptaPrivacidad: true });
-    await llamar(s.base, 'PATCH', `/api/gestor/solicitudes/${a.datos.id}`, { estado: 'CONTACTADO' }, 'gestor-demo');
+    await llamar(s.base, 'PATCH', `/api/gestor/solicitudes/${a.datos.id}`, { estado: 'CONTACTADO' }, await tokenStaff(s, 'GESTOR'));
     const { datos } = await llamar(s.base, 'GET', `/api/seguimiento?codigos=${a.datos.codigoSeguimiento},inventado`);
     assert.equal(datos.length, 1);
     assert.equal(datos[0].estado, 'CONTACTADO');

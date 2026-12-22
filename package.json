@@ -47,7 +47,8 @@
     "test": "tsx --test \"tests/**/*.test.ts\"",
     "evals": "tsx --env-file-if-exists=.env server/evals/ejecutar.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "crear-admin": "tsx --env-file-if-exists=.env server/scripts/crear-admin.ts"
   },
   "private": true
 }

@@ -1,0 +1,24 @@
+// Panel ADMIN: menú de secciones.
+import { router } from 'expo-router';
+import { api } from '../../../api/cliente';
+import { SinSesionStaff } from '../../../componentes/ZonaStaff';
+import { Boton, FilaNavegable, Pantalla, Texto } from '../../../componentes/ui';
+import { useSesion } from '../../../estado/sesion';
+
+export default function PanelAdmin() {
+  const { tokenStaff, setTokenStaff } = useSesion();
+  if (!tokenStaff) return <Pantalla><SinSesionStaff /></Pantalla>;
+  return (
+    <Pantalla>
+      <Texto variante="titulo">Panel ADMIN</Texto>
+      <FilaNavegable icono="people-outline" titulo="Personal" detalle="Altas, invitaciones y bajas de médicos, gestores y administradores" href="/staff/admin/personal" />
+      <FilaNavegable icono="mail-unread-outline" titulo="Bandeja de solicitudes" detalle="Lo mismo que ven los gestores" href="/staff/bandeja" />
+      <FilaNavegable icono="alert-circle-outline" titulo="Pendiente con el hospital" detalle="Datos de profesionales y temas por confirmar" href="/staff/admin/pendientes" />
+      <Boton titulo="Cerrar sesión" variante="secundario" onPress={async () => {
+        await api.staffSalir(tokenStaff).catch(() => undefined);
+        setTokenStaff(null);
+        router.replace('/staff');
+      }} />
+    </Pantalla>
+  );
+}

@@ -95,14 +95,12 @@ const PACIENTES_FICTICIOS = [
 ];
 
 export interface OpcionesFicticios {
-  tokenGestor?: string;
-  tokenAdmin?: string;
   // Día desde el que se generan huecos ficticios (por defecto, mañana).
   desde?: Date;
   dias?: number;
 }
 
-// Pacientes y huecos FICTICIOS, y personal de prueba. Solo se generan si aún no existen.
+// Pacientes y huecos FICTICIOS. Solo se generan si aún no existen. El personal se crea con npm run crear-admin o npm run demo.
 export function sembrarFicticios(db: BD, op: OpcionesFicticios = {}): void {
   db.exec('BEGIN');
   try {
@@ -136,10 +134,6 @@ export function sembrarFicticios(db: BD, op: OpcionesFicticios = {}): void {
         }
       }
     }
-
-    const insStaff = db.prepare('INSERT OR IGNORE INTO staff_user (nombre, token_hash, rol) VALUES (?, ?, ?)');
-    insStaff.run('Gestor de prueba', hashToken(op.tokenGestor ?? 'gestor-demo'), 'GESTOR');
-    insStaff.run('Admin de prueba', hashToken(op.tokenAdmin ?? 'admin-demo'), 'ADMIN');
 
     db.exec('COMMIT');
   } catch (e) {

@@ -17,7 +17,7 @@ if (nuevas.length) console.log(`Migraciones aplicadas: ${nuevas.join(', ')}`);
 const vacia = (db.prepare('SELECT COUNT(*) AS n FROM profesional').get() as { n: number }).n === 0;
 if (vacia) {
   sembrarDatosReales(db);
-  sembrarFicticios(db, { tokenGestor: process.env.TOKEN_GESTOR_DEMO, tokenAdmin: process.env.TOKEN_ADMIN_DEMO });
+  sembrarFicticios(db);
   console.log('Base de datos nueva: datos del hospital y datos ficticios cargados.');
 }
 

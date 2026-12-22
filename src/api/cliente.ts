@@ -140,6 +140,11 @@ export interface Pendientes {
   temas: { clave: string; tema: string; detalle: string; estado: string }[];
 }
 
+export type RolStaff = 'ADMIN' | 'GESTOR' | 'MEDICO';
+export interface PersonaStaff {
+  id: number; nombre: string; email: string; rol: RolStaff; activo: boolean; profesionalId: number | null; profesional: string | null; conClave: boolean;
+}
+
 export interface Tokens { acceso: string; accesoExpira: string; renovacion?: string; cuentaNueva?: boolean }
 
 // ---------- Llamadas ----------
@@ -186,7 +191,18 @@ export const api = {
   marcarAvisosLeidos: () => llamar<{ ok: true }>('POST', '/api/cuenta/notificaciones/leidas', {}),
   eliminarCuenta: () => llamar<{ ok: true }>('DELETE', '/api/cuenta', { confirmar: 'ELIMINAR' }),
 
-  // Personal (provisional hasta el bloque 2).
+  // Personal del hospital.
+  staffEntrar: (email: string, clave: string) => llamar<{ codigoEnviado: true }>('POST', '/api/staff/entrar', { email, clave }),
+  staffVerificar: (email: string, codigo: string) =>
+    llamar<{ acceso: string; nombre: string; rol: RolStaff; profesionalId: number | null }>('POST', '/api/staff/verificar', { email, codigo }),
+  staffYo: (token: string) => llamar<{ id: number; nombre: string; email: string; rol: RolStaff; profesionalId: number | null }>('GET', '/api/staff/yo', undefined, token),
+  staffSalir: (token: string) => llamar<{ ok: true }>('POST', '/api/staff/salir', {}, token),
+  aceptarInvitacion: (token: string, clave: string) => llamar<{ ok: true; email: string }>('POST', '/api/staff/invitacion', { token, clave }),
+  personal: (token: string) => llamar<PersonaStaff[]>('GET', '/api/admin/personal', undefined, token),
+  altaPersonal: (token: string, p: { nombre: string; email: string; rol: RolStaff; profesionalId?: number }) =>
+    llamar<{ id: number; enlace?: string }>('POST', '/api/admin/personal', p, token),
+  invitarPersonal: (token: string, id: number) => llamar<{ enlace?: string }>('POST', `/api/admin/personal/${id}/invitar`, {}, token),
+  activarPersonal: (token: string, id: number, activo: boolean) => llamar<{ id: number }>('PATCH', `/api/admin/personal/${id}`, { activo }, token),
   bandeja: (token: string) => llamar<SolicitudBandeja[]>('GET', '/api/gestor/solicitudes', undefined, token),
   cambiarEstado: (token: string, id: number, estado: string, nota?: string) =>
     llamar<{ id: number }>('PATCH', `/api/gestor/solicitudes/${id}`, { estado, nota }, token),

@@ -47,3 +47,26 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 **Pendiente / preguntar al hospital**
 - Plazo de conservación de solicitudes y citas tras eliminar una cuenta.
 - Dominio y servidor SMTP para los emails reales.
+
+## Bloque 2 — Cuentas del personal y roles (22/12/2026)
+
+**Hecho**
+- Cuentas del personal con email + contraseña (argon2id) + código de 6 cifras por email (doble factor). Roles `MEDICO`, `GESTOR` y `ADMIN`;
+  cada médico enlazado a su ficha de `profesional` (uno por ficha). Migración `0015_personal.sql`; los usuarios de demo antiguos quedan desactivados.
+- El ADMIN da de alta al personal desde el panel (invitación por email con enlace de 72 h para crear la contraseña), reenvía invitaciones y
+  activa/desactiva (desactivar cierra sus sesiones). Panel ADMIN convertido en menú con secciones.
+- `npm run crear-admin -- --email … --nombre "…"` crea el primer administrador e imprime el enlace de invitación.
+- Sesiones del personal: caducan tras 30 minutos sin actividad (cada petición válida alarga el plazo).
+- CORS limitado a `ORIGENES_PERMITIDOS` (hecho en el bloque 1).
+- Tests: 195 en verde, con una matriz de permisos por rol (`tests/server/permisos.test.ts`) que se amplía en cada bloque.
+  Recorrido completo probado en Edge (invitación → contraseña → código → panel).
+
+**Decisiones**
+- Contraseñas: mínimo 12 caracteres con letras y números. Mismo mensaje de error si el email no existe o la contraseña es incorrecta.
+- Las zonas del personal (gestores, ADMIN, médicos) están solo en español: es personal interno de un hospital español.
+  Se puede traducir más adelante si hace falta.
+- Ya no hay tokens fijos de demo: para pruebas se usa `npm run demo` (bloque 10) o `crear-admin`.
+
+**Pendiente / preguntar al hospital**
+- Quién será el primer administrador y con qué email del hospital.
+- Política de contraseñas del hospital (si exige caducidad o más requisitos).

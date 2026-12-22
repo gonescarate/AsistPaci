@@ -1,33 +1,19 @@
-// Acceso del personal del hospital: Gestores Personales de Salud y ADMIN.
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { api } from '../../api/cliente';
-import { Boton, Campo, MensajeError, Pantalla, Parrafo } from '../../componentes/ui';
+// Acceso del personal del hospital (BLOQUE 2): cada rol va a su zona.
+import { router, type Href } from 'expo-router';
+import { EntradaPersonal } from '../../componentes/EntradaPersonal';
+import { Pantalla } from '../../componentes/ui';
 import { useSesion } from '../../estado/sesion';
 
 export default function AccesoStaff() {
   const { setTokenStaff } = useSesion();
-  const [token, setToken] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function entrar(destino: 'bandeja' | 'admin') {
-    setError(null);
-    try {
-      await (destino === 'admin' ? api.pendientes(token) : api.bandeja(token));
-      setTokenStaff(token);
-      router.push(destino === 'admin' ? '/staff/admin' : '/staff/bandeja');
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
   return (
     <Pantalla>
-      <Parrafo>Solo para el personal del hospital.</Parrafo>
-      <Campo etiqueta="Token de acceso" value={token} onChangeText={setToken} secureTextEntry autoCapitalize="none" />
-      <MensajeError error={error} />
-      <Boton titulo="Bandeja de gestores" onPress={() => entrar('bandeja')} deshabilitado={!token} />
-      <Boton titulo="Panel ADMIN" variante="secundario" onPress={() => entrar('admin')} deshabilitado={!token} />
+      <EntradaPersonal titulo="Acceso del personal" alEntrar={({ token, rol }) => {
+        setTokenStaff(token);
+        if (rol === 'MEDICO') router.replace('/medico' as Href);
+        else if (rol === 'ADMIN') router.replace('/staff/admin');
+        else router.replace('/staff/bandeja');
+      }} />
     </Pantalla>
   );
 }

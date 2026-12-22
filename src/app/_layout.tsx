@@ -43,7 +43,10 @@ function Navegacion() {
       {/* Personal del hospital: no aparece en la app del paciente; se entra por la dirección /staff. */}
       <Stack.Screen name="staff/index" options={{ title: 'Acceso del personal' }} />
       <Stack.Screen name="staff/bandeja" options={{ title: 'Bandeja de gestores' }} />
-      <Stack.Screen name="staff/admin" options={{ title: 'Panel ADMIN' }} />
+      <Stack.Screen name="staff/admin/index" options={{ title: 'Panel ADMIN' }} />
+      <Stack.Screen name="staff/admin/pendientes" options={{ title: 'Pendiente con el hospital' }} />
+      <Stack.Screen name="staff/admin/personal" options={{ title: 'Personal' }} />
+      <Stack.Screen name="staff/invitacion" options={{ title: 'Crear contraseña' }} />
     </Stack>
   );
 }

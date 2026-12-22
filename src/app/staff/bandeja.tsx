@@ -4,6 +4,7 @@ import { Linking, Text, View } from 'react-native';
 import { api, type SolicitudBandeja } from '../../api/cliente';
 import { Boton, Cargando, MensajeError, Pantalla, Parrafo, Tarjeta } from '../../componentes/ui';
 import { useSesion } from '../../estado/sesion';
+import { SinSesionStaff } from '../../componentes/ZonaStaff';
 import { telefonoMarcable } from '../../logica/hospital';
 import { ETIQUETA_PRIORIDAD, type Prioridad } from '../../logica/reserva';
 import { color } from '../../tema';
@@ -21,7 +22,7 @@ export default function Bandeja() {
 
   useEffect(cargar, [cargar]);
 
-  if (!tokenStaff) return <Pantalla><MensajeError error="Vuelve a entrar con tu token." /></Pantalla>;
+  if (!tokenStaff) return <Pantalla><SinSesionStaff /></Pantalla>;
 
   async function cambiar(id: number, estado: string) {
     try {

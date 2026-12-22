@@ -1,10 +1,11 @@
 // Panel ADMIN: lo que está pendiente de confirmar con el hospital (MEMORIAL.md §1 y §11).
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
-import { api, type Pendientes } from '../../api/cliente';
-import { Aviso, Cargando, MensajeError, Pantalla, Parrafo, Subtitulo, Tarjeta } from '../../componentes/ui';
-import { useSesion } from '../../estado/sesion';
-import { color } from '../../tema';
+import { api, type Pendientes } from '../../../api/cliente';
+import { Aviso, Cargando, MensajeError, Pantalla, Parrafo, Subtitulo, Tarjeta } from '../../../componentes/ui';
+import { useSesion } from '../../../estado/sesion';
+import { SinSesionStaff } from '../../../componentes/ZonaStaff';
+import { color } from '../../../tema';
 
 export default function Admin() {
   const { tokenStaff } = useSesion();
@@ -15,7 +16,7 @@ export default function Admin() {
     if (tokenStaff) api.pendientes(tokenStaff).then(setDatos, (e: Error) => setError(e.message));
   }, [tokenStaff]);
 
-  if (!tokenStaff) return <Pantalla><MensajeError error="Vuelve a entrar con tu token." /></Pantalla>;
+  if (!tokenStaff) return <Pantalla><SinSesionStaff /></Pantalla>;
   if (error) return <Pantalla><MensajeError error={error} /></Pantalla>;
   if (!datos) return <Pantalla><Cargando /></Pantalla>;
 

@@ -117,3 +117,28 @@ export async function pacienteListo(s: ServidorPrueba, email: string, perfil: Re
 export function idDe(db: BD, tabla: 'profesional' | 'especialidad', nombre: string): number {
   return (db.prepare(`SELECT id FROM ${tabla} WHERE nombre = ?`).get(nombre) as { id: number }).id;
 }
+
+export const CLAVE_STAFF = 'ClaveDePrueba123';
+
+// Crea una persona del personal con contraseña y entra (contraseña + código por email). Devuelve el token.
+export async function staffListo(s: ServidorPrueba, rol: 'ADMIN' | 'GESTOR' | 'MEDICO', opciones: { email?: string; profesionalId?: number } = {}) {
+  const { crearPersonal } = await import('../server/servicios/personal');
+  const { hashClave } = await import('../server/auth/claves');
+  const email = opciones.email ?? `${rol.toLowerCase()}-${Math.random().toString(36).slice(2, 8)}@hospital.test`;
+  const id = crearPersonal(s.srv, { nombre: `${rol} de prueba`, email, rol, profesionalId: opciones.profesionalId });
+  s.db.prepare('UPDATE staff_user SET password_hash = ? WHERE id = ?').run(hashClave(CLAVE_STAFF), id);
+  await llamar(s.base, 'POST', '/api/staff/entrar', { email, clave: CLAVE_STAFF });
+  const codigo = s.email.ultimoCodigo(email)!;
+  const { datos } = await llamar(s.base, 'POST', '/api/staff/verificar', { email, codigo });
+  return { token: datos.acceso as string, id, email };
+}
+
+// Un token por rol y por servidor de prueba (se crea la primera vez que se pide).
+const cacheStaff = new WeakMap<ServidorPrueba, Map<string, Promise<string>>>();
+export function tokenStaff(s: ServidorPrueba, rol: 'ADMIN' | 'GESTOR' | 'MEDICO', profesionalId?: number): Promise<string> {
+  let m = cacheStaff.get(s);
+  if (!m) cacheStaff.set(s, (m = new Map()));
+  const clave = `${rol}:${profesionalId ?? ''}`;
+  if (!m.has(clave)) m.set(clave, staffListo(s, rol, { profesionalId }).then((r) => r.token));
+  return m.get(clave)!;
+}
