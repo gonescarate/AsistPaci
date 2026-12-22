@@ -1,6 +1,7 @@
 // Cómo funciona la app, explicado paso a paso y con letra grande.
 import { router } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
+import { SelectorTamano } from '../componentes/SelectorTamano';
 import { Boton, Icono, Pantalla, Subtitulo, Texto, type NombreIcono } from '../componentes/ui';
 import { useT } from '../estado/preferencias';
 import { HOSPITAL, TEL_HOSPITAL } from '../logica/hospital';
@@ -16,6 +17,7 @@ export default function Ayuda() {
     <Pantalla>
       <Texto variante="titulo">{t.ayuda.titulo}</Texto>
       <Texto variante="suave">{t.ayuda.intro}</Texto>
+      <View style={{ marginTop: espacio.m }}><SelectorTamano /></View>
 
       <Subtitulo>{t.ayuda.pasoAPaso}</Subtitulo>
       {t.ayuda.pasos.map((p, i) => (

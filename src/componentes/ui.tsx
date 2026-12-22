@@ -7,7 +7,15 @@ import {
   type StyleProp, type TextInputProps, type TextStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEscala } from '../estado/preferencias';
 import { ANCHO, color, espacio, fuente, radio, sombra } from '../tema';
+
+import { escalar } from '../logica/accesibilidad';
+
+export { escalar };
+
+// Borde visible cuando se llega con el teclado (Tab) en el ordenador.
+const FOCO = { outlineStyle: 'solid', outlineWidth: 3, outlineColor: color.dorado, outlineOffset: 2 } as object;
 
 export type NombreIcono = ComponentProps<typeof Ionicons>['name'];
 
@@ -22,20 +30,21 @@ type VarianteTexto = 'cuerpo' | 'suave' | 'pequeno' | 'etiqueta' | 'titulo' | 't
 export function Texto({ variante = 'cuerpo', estilo, children, lineas }: {
   variante?: VarianteTexto; estilo?: StyleProp<TextStyle>; children: ReactNode; lineas?: number;
 }) {
-  return <Text style={[textos[variante], estilo]} numberOfLines={lineas}>{children}</Text>;
+  const k = useEscala();
+  return <Text style={[escalar(textos[variante], k), estilo]} numberOfLines={lineas}>{children}</Text>;
 }
 
 export function Titulo({ children }: { children: ReactNode }) {
-  return <Text style={textos.titulo} accessibilityRole="header">{children}</Text>;
+  return <Text style={escalar(textos.titulo, useEscala())} accessibilityRole="header">{children}</Text>;
 }
 
 // Etiqueta en mayúsculas que abre cada sección, como en la web.
 export function Subtitulo({ children }: { children: ReactNode }) {
-  return <Text style={[textos.etiqueta, { marginTop: espacio.l, marginBottom: espacio.s + 2 }]}>{children}</Text>;
+  return <Text style={[escalar(textos.etiqueta, useEscala()), { marginTop: espacio.l, marginBottom: espacio.s + 2 }]} accessibilityRole="header">{children}</Text>;
 }
 
 export function Parrafo({ children, suave }: { children: ReactNode; suave?: boolean }) {
-  return <Text style={[textos.cuerpo, suave && { color: color.apagado }, { marginBottom: espacio.s }]}>{children}</Text>;
+  return <Text style={[escalar(textos.cuerpo, useEscala()), suave && { color: color.apagado }, { marginBottom: espacio.s }]}>{children}</Text>;
 }
 
 // ---------- Estructura ----------
@@ -84,21 +93,24 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, c
     claro: { fondo: 'transparent', texto: color.blanco, borde: 'rgba(255,255,255,0.6)' },
     peligro: { fondo: color.peligro, texto: color.blanco, borde: color.peligro },
   }[variante];
+  const k = useEscala();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(deshabilitado || cargando), busy: Boolean(cargando) }}
       onPress={onPress}
       disabled={deshabilitado || cargando}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+      style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
         estilos.boton,
         { backgroundColor: v.fondo, borderColor: v.borde, opacity: deshabilitado ? 0.45 : pressed ? 0.8 : 1 },
         hovered && variante === 'primario' && { backgroundColor: color.granateOscuro },
+        focused && FOCO,
       ]}
     >
       {cargando ? <ActivityIndicator color={v.texto} /> : (
         <View style={estilos.fila}>
           {icono ? <Icono nombre={icono} tam={18} colorIcono={v.texto} /> : null}
-          <Text style={[estilos.botonTexto, { color: v.texto }]}>{titulo}{flecha ? '  →' : ''}</Text>
+          <Text style={[escalar(estilos.botonTexto, k), { color: v.texto }]}>{titulo}{flecha ? '  →' : ''}</Text>
         </View>
       )}
     </Pressable>
@@ -116,14 +128,14 @@ export function EnlaceFlecha({ titulo, onPress, colorTexto = color.granate }: { 
 
 export function Tarjeta({ children, href, onPress, estilo }: { children: ReactNode; href?: Href; onPress?: () => void; estilo?: object }) {
   // El estilo va en un View interior: si se pone en el Pressable, un Link (asChild) lo pierde en web.
-  const contenido = ({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => (
-    <View style={[estilos.tarjeta, estilo, hovered && { borderColor: color.rosa, ...sombra }, pressed && { opacity: 0.85 }]}>{children}</View>
+  const contenido = ({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => (
+    <View style={[estilos.tarjeta, estilo, hovered && { borderColor: color.rosa, ...sombra }, pressed && { opacity: 0.85 }, focused && FOCO]}>{children}</View>
   );
   const alto = estilo && 'height' in estilo ? { height: (estilo as { height: unknown }).height as '100%' } : undefined;
   if (href) {
-    return <Link href={href} asChild><Pressable style={alto}>{contenido}</Pressable></Link>;
+    return <Link href={href} asChild><Pressable style={alto} accessibilityRole="link">{contenido}</Pressable></Link>;
   }
-  if (onPress) return <Pressable onPress={onPress} style={alto}>{contenido}</Pressable>;
+  if (onPress) return <Pressable onPress={onPress} style={alto} accessibilityRole="button">{contenido}</Pressable>;
   return <View style={[estilos.tarjeta, estilo]}>{children}</View>;
 }
 
@@ -176,11 +188,12 @@ export function Paso({ numero, titulo, children }: { numero: number; titulo: str
 // ---------- Formularios ----------
 
 export function Campo({ etiqueta, ayuda, ...props }: TextInputProps & { etiqueta: string; ayuda?: string }) {
+  const k = useEscala();
   return (
     <View style={{ marginBottom: espacio.m }}>
-      <Text style={estilos.etiquetaCampo}>{etiqueta}</Text>
-      <TextInput placeholderTextColor={color.apagado}
-        style={[estilos.campo, props.multiline && { minHeight: 96, textAlignVertical: 'top' }]} {...props} />
+      <Text style={escalar(estilos.etiquetaCampo, k)}>{etiqueta}</Text>
+      <TextInput placeholderTextColor={color.apagado} accessibilityLabel={etiqueta}
+        style={[escalar(estilos.campo, k), props.multiline && { minHeight: 96, textAlignVertical: 'top' }]} {...props} />
       {ayuda ? <Text style={[textos.pequeno, { marginTop: 6 }]}>{ayuda}</Text> : null}
     </View>
   );
@@ -189,6 +202,7 @@ export function Campo({ etiqueta, ayuda, ...props }: TextInputProps & { etiqueta
 export function Selector<T extends string>({ etiqueta, opciones, valor, onCambio }: {
   etiqueta?: string; opciones: { valor: T; etiqueta: string }[]; valor: T | null; onCambio: (v: T) => void;
 }) {
+  const k = useEscala();
   return (
     <View style={{ marginBottom: espacio.m }}>
       {etiqueta ? <Text style={estilos.etiquetaCampo}>{etiqueta}</Text> : null}
@@ -196,9 +210,9 @@ export function Selector<T extends string>({ etiqueta, opciones, valor, onCambio
         {opciones.map((o) => {
           const activo = o.valor === valor;
           return (
-            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ selected: activo }} onPress={() => onCambio(o.valor)}
-              style={[estilos.opcion, activo && estilos.opcionActiva]}>
-              <Text style={[estilos.opcionTexto, activo && { color: color.blanco }]}>{o.etiqueta}</Text>
+            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ selected: activo, checked: activo }} onPress={() => onCambio(o.valor)}
+              style={({ focused }: { pressed: boolean; focused?: boolean }) => [estilos.opcion, activo && estilos.opcionActiva, focused && FOCO]}>
+              <Text style={[escalar(estilos.opcionTexto, k), activo && { color: color.blanco }]}>{o.etiqueta}</Text>
             </Pressable>
           );
         })}
@@ -210,11 +224,11 @@ export function Selector<T extends string>({ etiqueta, opciones, valor, onCambio
 // Casilla de verificación grande y fácil de pulsar.
 export function Casilla({ marcada, onCambio, texto }: { marcada: boolean; onCambio: (v: boolean) => void; texto: string }) {
   return (
-    <Pressable onPress={() => onCambio(!marcada)} style={estilos.casilla} accessibilityRole="checkbox" accessibilityState={{ checked: marcada }}>
+    <Pressable onPress={() => onCambio(!marcada)} style={({ focused }: { pressed: boolean; focused?: boolean }) => [estilos.casilla, focused && FOCO]} accessibilityRole="checkbox" accessibilityState={{ checked: marcada }}>
       <View style={[estilos.caja, marcada && { backgroundColor: color.granate, borderColor: color.granate }]}>
         {marcada ? <Icono nombre="checkmark" tam={22} colorIcono={color.blanco} /> : null}
       </View>
-      <Text style={[textos.cuerpo, { flex: 1, color: color.tinta }]}>{texto}</Text>
+      <Text style={[escalar(textos.cuerpo, useEscala()), { flex: 1, color: color.tinta }]}>{texto}</Text>
     </Pressable>
   );
 }
@@ -228,10 +242,11 @@ export function Aviso({ children, tipo = 'info' }: { children: ReactNode; tipo?:
     peligro: { fondo: color.peligroSuave, texto: color.peligro, icono: 'warning-outline' },
     ok: { fondo: color.okSuave, texto: color.ok, icono: 'checkmark-circle-outline' },
   }[tipo];
+  const k = useEscala();
   return (
-    <View style={[estilos.aviso, { backgroundColor: t.fondo }]}>
+    <View accessibilityRole={tipo === 'peligro' ? 'alert' : undefined} style={[estilos.aviso, { backgroundColor: t.fondo }]}>
       <Icono nombre={t.icono as NombreIcono} colorIcono={t.texto} tam={20} />
-      <Text style={[textos.cuerpo, { color: t.texto, flex: 1, fontSize: 15 }]}>{children}</Text>
+      <Text style={[escalar({ ...textos.cuerpo, fontSize: 16, lineHeight: 23 }, k), { color: t.texto, flex: 1 }]}>{children}</Text>
     </View>
   );
 }

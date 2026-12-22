@@ -110,6 +110,7 @@ export interface Cuenta {
 export interface NuevaSolicitud {
   pacienteId?: number; paciente?: DatosPaciente; responsable?: DatosResponsable; profesionalId?: number; especialidadId?: number;
   preferenciaDias?: string; preferenciaHorario: PreferenciaHorario; modalidad: Modalidad; resumenTriaje?: string; conversacionId?: number;
+  clave?: string; origen?: 'HABLAR_PERSONA';
   prioridad?: number; leLlamamos?: boolean; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean;
 }
 

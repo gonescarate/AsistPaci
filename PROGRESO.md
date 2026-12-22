@@ -161,3 +161,29 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 **Pendiente / preguntar al hospital**
 - Que un médico de cada especialidad revise y valide las preguntas.
 - ¿Plantillas para más especialidades (Cardiología, Pediatría…)?
+
+## Bloque 6 — Hablar con una persona y accesibilidad (22/12/2026)
+
+**Hecho**
+- Botón **"Hablar con una persona"** siempre visible arriba del chat, en Inicio (sustituye a "Que me llamen") y en Mi cuenta.
+  Abre "Le llamamos" con el botón **Llamar ahora al 913 548 990** y el formulario para que le llamen.
+- A mitad del chat aparece marcada la casilla "Añadir lo que ya he contado en el chat": con su permiso, la solicitud de
+  llamada lleva el resumen (o sus mensajes) y el gestor lo ve en la bandeja. Funciona con y sin cuenta (con la clave de la
+  conversación). La solicitud queda marcada con `origen = HABLAR_PERSONA` (migración `0019`) para medir su uso (bloque 9).
+- **Tamaño de letra** normal / grande / muy grande: botón "Aa" en la cabecera y selector en "Cómo funciona". Se guarda en
+  el dispositivo. Se aplica a los textos, botones, campos, avisos y al chat.
+- **Contraste WCAG AA**: se oscurecieron el gris de textos secundarios (`apagado` #7C8A93 → #5F6B73) y el verde (`ok`).
+- **Etiquetas de accesibilidad** en todos los botones y campos; avisos de error con rol "alert"; títulos de sección como
+  encabezados. **Teclado en web**: borde dorado visible al tabular por botones, tarjetas, opciones y casillas; Intro envía.
+- **Dictado por voz** en el chat cuando el navegador lo permite (micrófono junto al botón de enviar). En el móvil se usa
+  el micrófono del propio teclado.
+- Tests: 245 en verde (contraste de todos los pares del tema, rol y etiqueta en cada botón y campo, escala de letra,
+  "Hablar con una persona" con/sin permiso, con/sin cuenta, clave ajena → 404). Probado en Edge.
+
+**Decisiones**
+- El dictado no envía audio a ningún servidor nuestro: lo hace el navegador (en Chrome/Edge puede usar el servicio de voz
+  del propio navegador). Si el hospital no lo quiere, basta con quitar el botón.
+- La app del médico y la zona del personal mantienen su tamaño de letra (el ajuste es para pacientes).
+
+**Pendiente / preguntar al hospital**
+- Revisión de accesibilidad con usuarios mayores reales (prueba con 5–10 pacientes).

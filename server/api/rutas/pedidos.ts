@@ -6,8 +6,9 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { avisarCita, crearCita } from '../../servicios/agenda';
 import { prepararHipotesis } from '../../servicios/medico';
+import { conversacionAccesible } from './chat';
 import {
-  crearPacienteSinCuenta, exigirConsentimientos, perfilDeCuenta, TELEFONO, titularDeCuenta, type Perfil,
+  crearPacienteSinCuenta, exigirConsentimientos, perfilDeCuenta, resumenDeConversacion, TELEFONO, titularDeCuenta, type Perfil,
 } from '../../servicios/pacientes';
 import type { Ctx, Enrutador } from '../enrutador';
 import { ErrorHttp, validar } from '../http';
@@ -45,6 +46,9 @@ const NuevaSolicitud = z.object({
   resumenTriaje: z.string().max(4000).optional(),
   prioridad: z.number().int().min(1).max(4).default(3),
   conversacionId: z.number().int().optional(),
+  // Conversación hecha sin cuenta: su clave (bloque 6, "Hablar con una persona" a mitad del chat).
+  clave: z.string().max(100).optional(),
+  origen: z.enum(['HABLAR_PERSONA']).optional(),
   leLlamamos: z.boolean().default(false),
   aceptaPrivacidad: z.boolean().optional(),
   ...Pago,
@@ -127,13 +131,21 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
     }) => Number(db.prepare(
       `INSERT INTO solicitud_cita (paciente_id, cuenta_id, profesional_id, especialidad_id, preferencia_dias, preferencia_horario,
          modalidad, resumen_triaje, prioridad, le_llamamos, telefono_contacto, tipo_pago, aseguradora, idioma,
-         consentimiento_en, codigo_seguimiento, conversacion_id, creada_en, actualizada_en)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         consentimiento_en, codigo_seguimiento, conversacion_id, creada_en, actualizada_en, origen)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       v.pacienteId, v.cuentaId, v.profesionalId, v.especialidadId, s.preferenciaDias ?? null, s.preferenciaHorario, s.modalidad,
       v.resumen, s.prioridad, s.leLlamamos ? 1 : 0, cif.cifrar(v.telefono), v.tipoPago, v.aseguradora, v.idioma,
-      ctx.ahora.toISOString(), codigoSeguimiento, v.conversacionId, ctx.ahora.toISOString(), ctx.ahora.toISOString(),
+      ctx.ahora.toISOString(), codigoSeguimiento, v.conversacionId, ctx.ahora.toISOString(), ctx.ahora.toISOString(), s.origen ?? null,
     ).lastInsertRowid);
+
+    // "Hablar con una persona" a mitad del chat: con su permiso, se añade lo que ya contó para no tener que repetirlo.
+    const conChat = (motivo: string | null): { resumen: string | null; conversacionId: number | null } => {
+      if (s.conversacionId === undefined) return { resumen: motivo, conversacionId: null };
+      const c = conversacionAccesible(srv, ctx, s.conversacionId, s.clave);
+      const yaContado = resumenDeConversacion(db, c.id);
+      return { resumen: [motivo, yaContado && `Lo que ya contó en el chat: ${yaContado}`].filter(Boolean).join('\n\n') || null, conversacionId: c.id };
+    };
 
     if (!ctx.paciente) {
       // Sin cuenta solo se puede pedir que nos llamen.
@@ -143,7 +155,7 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
       const id = srv.enTransaccion(() => {
         const p = crearPacienteSinCuenta(srv, s.paciente!, s.responsable);
         return insertar({ pacienteId: p.id, cuentaId: null, profesionalId: null, especialidadId: null, telefono: p.telefono,
-          idioma: s.paciente!.idioma, tipoPago: 'PRIVADO', aseguradora: null, resumen: s.resumenTriaje ?? null, conversacionId: null });
+          idioma: s.paciente!.idioma, tipoPago: 'PRIVADO', aseguradora: null, ...conChat(s.resumenTriaje ?? null) });
       });
       return { id, estado: 'PENDIENTE', codigoSeguimiento, myCare: enlacesMyCare(srv) };
     }
@@ -162,7 +174,7 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
       const c = db.prepare('SELECT resumen_triaje FROM conversacion WHERE id = ? AND cuenta_id = ?').get(s.conversacionId, cuentaId) as
         | { resumen_triaje: string | null } | undefined;
       if (!c) throw new ErrorHttp(404, 'Conversación no encontrada');
-      resumen = resumen ?? c.resumen_triaje;
+      resumen = s.leLlamamos ? conChat(resumen).resumen : resumen ?? c.resumen_triaje;
     }
     const tipoPago = s.tipoPago ?? perfil.tipoPago ?? 'PRIVADO';
     const id = insertar({

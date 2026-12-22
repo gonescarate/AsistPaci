@@ -266,3 +266,12 @@ export function eliminarCuenta(srv: Servicios, cuentaId: number) {
     if (d.ruta) rmSync(d.ruta, { force: true });
   }
 }
+
+// Lo que el paciente ya contó en una conversación: el resumen del asistente o, si aún no lo hay, sus propios mensajes.
+export function resumenDeConversacion(db: Servicios['db'], conversacionId: number): string | null {
+  const c = db.prepare('SELECT resumen_triaje FROM conversacion WHERE id = ?').get(conversacionId) as { resumen_triaje: string | null } | undefined;
+  if (c?.resumen_triaje) return c.resumen_triaje;
+  const textos = (db.prepare("SELECT texto FROM mensaje WHERE conversacion_id = ? AND rol = 'paciente' ORDER BY id").all(conversacionId) as { texto: string }[])
+    .map((m) => m.texto.trim());
+  return textos.length ? textos.join(' / ').slice(0, 3000) : null;
+}

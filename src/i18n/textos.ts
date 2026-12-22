@@ -122,6 +122,16 @@ const es = {
     informes: 'Informes', opcional: '(opcional)', idiomaInformes: 'Idioma de los informes', anadir: 'Añadir informe (PDF, JPG o PNG)', quitar: 'Quitar',
     contactar: '¿Dónde te contactamos?', recibida: (e: string) => `Hemos recibido tu solicitud. La revisará: ${e}. Te contactaremos lo antes posible.`,
   },
+  persona: {
+    boton: 'Hablar con una persona', detalle: 'Te llamamos, o llama tú al 913 548 990', llamarAhora: 'Llamar ahora al 913 548 990',
+    o: 'O, si lo prefieres, déjanos tus datos y te llamamos nosotros.',
+    incluirResumen: 'Añadir lo que ya he contado en el chat, para no tener que repetirlo',
+  },
+  accesibilidad: {
+    tamano: 'Tamaño de letra', normal: 'Normal', grande: 'Grande', muyGrande: 'Muy grande',
+    cambiar: (a: string) => `Tamaño de letra: ${a}. Pulsa para cambiarlo`, dictar: 'Dictar por voz', escuchando: 'Escuchando… habla ahora',
+    parar: 'Dejar de escuchar',
+  },
   llamamos: {
     intro: 'Déjanos tus datos y un Gestor Personal de Salud te llamará.', sobre: '¿Sobre qué quieres hablar? (opcional)', motivo: 'Motivo',
     motivoEj: 'Por ejemplo: quiero pedir cita con un traumatólogo', boton: 'Que me llamen',
@@ -336,6 +346,16 @@ const en: Textos = {
     pais: 'Country of residence', diagnostico: 'What have you been diagnosed with or offered?', motivo: 'Reason (optional)',
     informes: 'Reports', opcional: '(optional)', idiomaInformes: 'Language of the reports', anadir: 'Add report (PDF, JPG or PNG)', quitar: 'Remove',
     contactar: 'How can we contact you?', recibida: (e: string) => `We have received your request. It will be reviewed by: ${e}. We will contact you as soon as possible.`,
+  },
+  persona: {
+    boton: 'Talk to a person', detalle: 'We call you, or call us on 913 548 990', llamarAhora: 'Call 913 548 990 now',
+    o: 'Or, if you prefer, leave your details and we will call you.',
+    incluirResumen: 'Include what I have already told the assistant, so I do not have to repeat it',
+  },
+  accesibilidad: {
+    tamano: 'Text size', normal: 'Normal', grande: 'Large', muyGrande: 'Extra large',
+    cambiar: (a: string) => `Text size: ${a}. Press to change it`, dictar: 'Dictate by voice', escuchando: 'Listening… speak now',
+    parar: 'Stop listening',
   },
   llamamos: {
     intro: 'Leave your details and a Personal Health Manager will call you.', sobre: 'What would you like to talk about? (optional)', motivo: 'Reason',

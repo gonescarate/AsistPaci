@@ -6,10 +6,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, type MensajeChat, type RespuestaChat } from '../../api/cliente';
+import { BotonDictar } from '../../componentes/BotonDictar';
+import { BotonPersona } from '../../componentes/BotonPersona';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
-import { Aviso, Boton, Icono, MensajeError, Texto } from '../../componentes/ui';
+import { Aviso, Boton, escalar, Icono, MensajeError, Texto } from '../../componentes/ui';
 import { useAuth } from '../../estado/auth';
-import { usePreferencias } from '../../estado/preferencias';
+import { useEscala, usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
 import { TEL_EMERGENCIAS } from '../../logica/hospital';
 import { ANCHO, color, espacio, fuente, radio } from '../../tema';
@@ -28,6 +30,7 @@ export default function Chat() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  const k = useEscala();
 
   const saludo = paraQuien === 'OTRA_PERSONA' && perfil ? t.chat.saludoOtra(perfil.nombre) : t.chat.saludo;
   const listo = paraQuien !== null;
@@ -63,6 +66,10 @@ export default function Chat() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: color.arena }} edges={['left', 'right']}>
+      {/* Bloque 6: "Hablar con una persona", siempre visible arriba del chat. */}
+      <View style={estilos.barraPersona}>
+        <View style={estilos.columna}><BotonPersona desdeChat={mensajes.length > 0} /></View>
+      </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
         <ScrollView ref={scroll} contentContainerStyle={estilos.lista} onContentSizeChange={() => scroll.current?.scrollToEnd()}
           keyboardShouldPersistTaps="handled">
@@ -80,11 +87,11 @@ export default function Chat() {
 
                 {[{ rol: 'asistente' as const, texto: saludo }, ...mensajes].map((m, i) => (
                   <View key={i} style={[estilos.burbuja, m.rol === 'paciente' ? estilos.paciente : estilos.asistente]}>
-                    <Text style={[estilos.burbujaTexto, m.rol === 'paciente' && { color: color.blanco }]}>{m.texto}</Text>
+                    <Text style={[escalar(estilos.burbujaTexto, k), m.rol === 'paciente' && { color: color.blanco }]}>{m.texto}</Text>
                   </View>
                 ))}
                 {enviando ? (
-                  <View style={[estilos.burbuja, estilos.asistente]}><Text style={[estilos.burbujaTexto, { color: color.apagado }]}>{t.chat.escribiendo}</Text></View>
+                  <View style={[estilos.burbuja, estilos.asistente]}><Text style={[escalar(estilos.burbujaTexto, k), { color: color.apagado }]} accessibilityLiveRegion="polite">{t.chat.escribiendo}</Text></View>
                 ) : null}
 
                 {mensajes.length === 0 ? (
@@ -92,7 +99,7 @@ export default function Chat() {
                     <Texto variante="etiqueta">{t.chat.empezar}</Texto>
                     {t.chat.sugerencias.map((s) => (
                       <Pressable key={s} style={estilos.sugerencia} onPress={() => enviar(s)} accessibilityRole="button">
-                        <Text style={estilos.sugerenciaTexto}>{s}</Text>
+                        <Text style={escalar(estilos.sugerenciaTexto, k)}>{s}</Text>
                       </Pressable>
                     ))}
                   </View>
@@ -108,7 +115,7 @@ export default function Chat() {
                 ) : null}
 
                 {ultima?.contenido ? (
-                  <Pressable onPress={() => Linking.openURL(ultima.contenido!.url)}>
+                  <Pressable onPress={() => Linking.openURL(ultima.contenido!.url)} accessibilityRole="link">
                     <Aviso>Nexus Health · {ultima.contenido.titulo} ↗</Aviso>
                   </Pressable>
                 ) : null}
@@ -143,7 +150,7 @@ export default function Chat() {
         {listo ? (
           <View style={estilos.barraFondo}>
             <View style={[estilos.columna, estilos.barra]}>
-              <TextInput style={estilos.entrada} value={texto} onChangeText={setTexto} placeholder={t.chat.placeholder} multiline
+              <TextInput style={escalar(estilos.entrada, k)} value={texto} onChangeText={setTexto} placeholder={t.chat.placeholder} multiline
                 placeholderTextColor={color.apagado} accessibilityLabel={t.chat.placeholder}
                 onKeyPress={(e) => {
                   // En el ordenador, Intro envía y Mayús+Intro hace salto de línea.
@@ -153,6 +160,7 @@ export default function Chat() {
                     enviar();
                   }
                 }} />
+              <BotonDictar alTexto={(dicho) => setTexto((antes) => (antes ? `${antes} ${dicho}` : dicho))} />
               <Pressable onPress={() => enviar()} disabled={enviando || !texto.trim()}
                 style={[estilos.enviar, (enviando || !texto.trim()) && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel={t.chat.enviar}>
                 <Icono nombre="arrow-up" colorIcono={color.blanco} tam={24} />
@@ -167,6 +175,7 @@ export default function Chat() {
 
 const estilos = StyleSheet.create({
   lista: { padding: espacio.m, paddingBottom: espacio.l },
+  barraPersona: { paddingHorizontal: espacio.m, paddingVertical: espacio.s, backgroundColor: color.blanco, borderBottomWidth: 1, borderColor: color.borde },
   columna: { width: '100%', maxWidth: ANCHO.normal, alignSelf: 'center' },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: espacio.m, marginBottom: espacio.m,
     borderBottomWidth: 1, borderColor: color.borde },

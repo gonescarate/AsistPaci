@@ -59,7 +59,7 @@ export default function PedirCita() {
         <Icono nombre="search" tam={24} colorIcono={color.granate} />
         <TextInput style={estilos.entrada} value={busqueda} onChangeText={setBusqueda} placeholder={t.buscar.placeholder}
           placeholderTextColor={color.apagado} accessibilityLabel={t.buscar.placeholder} autoCorrect={false} />
-        {busqueda ? <Pressable onPress={() => setBusqueda('')} accessibilityLabel={t.buscar.borrar} hitSlop={10}><Icono nombre="close-circle" tam={26} colorIcono={color.apagado} /></Pressable> : null}
+        {busqueda ? <Pressable onPress={() => setBusqueda('')} accessibilityRole="button" accessibilityLabel={t.buscar.borrar} hitSlop={10}><Icono nombre="close-circle" tam={26} colorIcono={color.apagado} /></Pressable> : null}
       </View>
 
       <MensajeError error={error} />

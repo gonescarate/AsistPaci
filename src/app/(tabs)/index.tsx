@@ -1,6 +1,7 @@
 // Inicio: pocas opciones, grandes y claras, pensado también para personas mayores (MEMORIAL.md §1, §5, §7).
 import { router, type Href } from 'expo-router';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { irAHablarConPersona } from '../../componentes/BotonPersona';
 import { FilaNavegable, Icono, Pantalla, Subtitulo, Texto, type NombreIcono } from '../../componentes/ui';
 import { useT } from '../../estado/preferencias';
 import { HOSPITAL, TEL_EMERGENCIAS, TEL_HOSPITAL, URL_MYCARE_WEB } from '../../logica/hospital';
@@ -44,7 +45,7 @@ export default function Inicio() {
       <View style={estilos.rejilla}>
         <BotonGrande icono="chatbubbles" titulo={t.inicio.contar} detalle={t.inicio.contarDetalle} href="/chat" />
         <BotonGrande icono="calendar" titulo={t.inicio.pedirCita} detalle={t.inicio.pedirCitaDetalle} href="/centros" />
-        <BotonGrande icono="time" titulo={t.inicio.queMeLlamen} detalle={t.inicio.queMeLlamenDetalle} href="/le-llamamos" />
+        <BotonGrande icono="headset" titulo={t.persona.boton} detalle={t.persona.detalle} onPress={() => irAHablarConPersona(false)} />
         <BotonGrande icono="call" titulo={t.inicio.llamarHospital} detalle={HOSPITAL.telefono} onPress={() => Linking.openURL(TEL_HOSPITAL)} />
       </View>
 

@@ -1,6 +1,7 @@
 // Mi cuenta (BLOQUE 1): datos, familiares, citas, conversaciones, documentos, información del médico, avisos y privacidad.
 import { router } from 'expo-router';
 import { View } from 'react-native';
+import { irAHablarConPersona } from '../../componentes/BotonPersona';
 import { ListaDispositivo } from '../../componentes/ListaDispositivo';
 import { Boton, Cargando, FilaNavegable, Icono, Pantalla, Texto } from '../../componentes/ui';
 import { useAuth, useTitular } from '../../estado/auth';
@@ -42,6 +43,7 @@ export default function MiCuenta() {
       <FilaNavegable icono="chatbubbles-outline" titulo={t.cuenta.conversaciones} detalle={t.cuenta.conversacionesDetalle} href="/cuenta/conversaciones" />
       <FilaNavegable icono="medkit-outline" titulo={t.cuenta.informacion} detalle={t.cuenta.informacionDetalle} href="/cuenta/informacion" />
       <FilaNavegable icono="document-text-outline" titulo={t.cuenta.documentos} detalle={t.cuenta.documentosDetalle} href="/cuenta/documentos" />
+      <FilaNavegable icono="headset-outline" titulo={t.persona.boton} detalle={t.persona.detalle} onPress={() => irAHablarConPersona(false)} />
       <FilaNavegable icono="shield-checkmark-outline" titulo={t.cuenta.privacidad} detalle={t.cuenta.privacidadDetalle} href="/cuenta/privacidad" />
       <View style={{ height: espacio.m }} />
       <Boton titulo={t.cuenta.salir} icono="log-out-outline" variante="secundario" onPress={() => salir()} />

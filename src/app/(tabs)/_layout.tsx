@@ -4,9 +4,10 @@ import Constants from 'expo-constants';
 import { Redirect, type Href } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import { Marca } from '../../componentes/Marca';
 import { SelectorIdioma } from '../../componentes/SelectorIdioma';
+import { BotonTamano } from '../../componentes/SelectorTamano';
 import { useT } from '../../estado/preferencias';
 import { color, fuente } from '../../tema';
 
@@ -31,7 +32,7 @@ export default function LayoutPestanas() {
         headerStyle: { backgroundColor: color.blanco },
         headerTitleStyle: { fontFamily: fuente.serif, fontSize: 22, color: color.tinta },
         headerShadowVisible: true,
-        headerRight: () => <SelectorIdioma />,
+        headerRight: () => <View style={{ flexDirection: 'row', alignItems: 'center' }}><BotonTamano /><SelectorIdioma /></View>,
         tabBarActiveTintColor: color.granate,
         tabBarInactiveTintColor: color.apagado,
         tabBarLabelStyle: { fontFamily: fuente.sansMedia, fontSize: 13 },
