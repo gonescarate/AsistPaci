@@ -291,3 +291,30 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 
 **Pendiente / preguntar al hospital**
 - Nada nuevo.
+
+## Bloque 11 — Preparado para producción, sin contratar nada (22/12/2026)
+
+**Hecho**
+- **`docs/DESPLIEGUE.md`**: qué desplegar, alojamiento en la UE (y contrato de encargado), Docker, variables de producción,
+  HTTPS, SMTP con el dominio del hospital (SPF/DKIM/DMARC), paso a PostgreSQL con el inventario exacto de lo que cambia,
+  copias cifradas, apps en las tiendas con EAS y lista de comprobación antes del piloto.
+- **Capa de base de datos preparada**: el servidor solo usa la interfaz `BD` (`prepare/exec/close`), no SQLite
+  directamente; SQLite en disco funciona en modo WAL con espera si hay escritura simultánea.
+- **`npm run construir-servidor`**: el servidor y los scripts `crear-admin` y `copia-seguridad` en archivos JS listos
+  para producción (con las migraciones). Probado: arranca y responde.
+- **`Dockerfile`** (dos etapas, usuario sin privilegios, volumen `/datos`, healthcheck), **`docker-compose.yml`**
+  (servidor + Caddy con HTTPS automático) y **`Caddyfile`**.
+- **Copias de seguridad cifradas** (`npm run copia-seguridad -- crear | restaurar`): base de datos (con el servidor en
+  marcha) e informes, cifrados con AES-256-GCM y una clave propia (`CLAVE_COPIAS`); la restauración no pisa datos.
+- En producción no se cargan pacientes ficticios ni agendas simuladas.
+- Tests: 288 en verde (+3 de copias: nada en claro, restauración idéntica, clave equivocada, no pisa).
+
+**No hecho / por qué**
+- **Docker no está instalado** en este equipo: el `Dockerfile` y el `docker-compose.yml` no se han podido ejecutar.
+  Se comprobó la etapa de construcción con solo los archivos que copia el Dockerfile y que el servidor construido arranca.
+- El cambio real a PostgreSQL no se ha hecho (no hace falta para el piloto); está documentado paso a paso (3–5 días).
+
+**Pendiente / preguntar al hospital**
+- Proveedor y región del servidor (o CPD propio), dominio de la API y de la web, cuenta SMTP.
+- Cuentas de Apple Developer y Google Play a nombre del hospital.
+- Política de conservación de copias (propuesta: 30 diarias y 12 mensuales).

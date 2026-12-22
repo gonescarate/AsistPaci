@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+.env
+server/datos
+dist-servidor
+dist-e2e
+test-results
+playwright-report
+.expo
+assets
+e2e
+tests
+docs

@@ -48,3 +48,5 @@ server/datos/
 dist-e2e/
 test-results/
 playwright-report/
+dist-servidor/
+copias/

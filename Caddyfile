@@ -1,0 +1,8 @@
+# HTTPS automático delante del servidor. Cambia el dominio por el real del hospital (debe apuntar a este servidor).
+api.ejemplo-hospital.es {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+	reverse_proxy servidor:8787
+}

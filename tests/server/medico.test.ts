@@ -95,7 +95,7 @@ describe('API · app del médico', () => {
     assert.ok(!/Holter|extras/i.test(correo.texto), 'el email no lleva datos de salud');
     // Hipótesis escrita por el médico: aprobada desde el principio.
     const propia = await llamar(s.base, 'POST', `/api/medico/pacientes/${pacienteId}/hipotesis`, { texto: 'Descartar hipertiroidismo' }, medico);
-    assert.equal(s.db.prepare('SELECT estado FROM hipotesis WHERE id = ?').get(propia.datos.id)!.estado, 'APROBADA');
+    assert.equal((s.db.prepare('SELECT estado FROM hipotesis WHERE id = ?').get(propia.datos.id) as { estado: string }).estado, 'APROBADA');
   });
 
   it('¿La derivación ha sido correcta? y notas privadas (solo las ve su médico)', async () => {

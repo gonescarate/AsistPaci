@@ -1,0 +1,38 @@
+# Servidor de MPC Hospital con su volumen de datos y, delante, Caddy para HTTPS automático (Let's Encrypt).
+# Antes de arrancar: copia .env.ejemplo a .env y rellena ENTORNO=produccion, CLAVE_CIFRADO, SECRETO_HASH, SMTP_*, etc.
+# Arrancar: docker compose up -d        Ver registros: docker compose logs -f servidor
+# Guía completa: docs/DESPLIEGUE.md
+
+services:
+  servidor:
+    build: .
+    image: mpc-servidor
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ENTORNO: produccion
+      RUTA_BD: /datos/mpc.db
+      CARPETA_SUBIDAS: /datos/subidas
+    volumes:
+      - datos:/datos
+    expose:
+      - "8787"
+
+  # HTTPS: pon el dominio real en el archivo Caddyfile (ver docs/DESPLIEGUE.md).
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - servidor
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_datos:/data
+      - caddy_config:/config
+
+volumes:
+  datos:
+  caddy_datos:
+  caddy_config:

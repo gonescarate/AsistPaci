@@ -18,8 +18,9 @@ if (nuevas.length) console.log(`Migraciones aplicadas: ${nuevas.join(', ')}`);
 const vacia = (db.prepare('SELECT COUNT(*) AS n FROM profesional').get() as { n: number }).n === 0;
 if (vacia) {
   sembrarDatosReales(db);
-  sembrarFicticios(db);
-  console.log('Base de datos nueva: datos del hospital y datos ficticios cargados.');
+  // En producción no se cargan pacientes ficticios ni agendas simuladas: los horarios los ponen gestores y médicos.
+  if (config.entorno !== 'produccion') sembrarFicticios(db);
+  console.log(`Base de datos nueva: datos del hospital${config.entorno !== 'produccion' ? ' y datos ficticios' : ''} cargados.`);
 }
 
 const hayClave = Boolean(process.env.ANTHROPIC_API_KEY?.trim());

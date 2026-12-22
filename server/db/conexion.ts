@@ -1,9 +1,23 @@
 // Abre la base de datos SQLite y aplica las migraciones pendientes, en orden y una sola vez cada una.
+// BLOQUE 11: el resto del servidor solo conoce la interfaz BD (prepare/exec/close), no SQLite. Para pasar a PostgreSQL
+// basta con otra implementación de esta interfaz y adaptar el SQL propio de SQLite (ver docs/DESPLIEGUE.md).
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export type BD = DatabaseSync;
+export type ValorSQL = null | number | bigint | string | Uint8Array;
+
+export interface Sentencia {
+  get(...parametros: ValorSQL[]): unknown;
+  all(...parametros: ValorSQL[]): unknown[];
+  run(...parametros: ValorSQL[]): { changes: number | bigint; lastInsertRowid: number | bigint };
+}
+
+export interface BD {
+  prepare(sql: string): Sentencia;
+  exec(sql: string): void;
+  close(): void;
+}
 
 export const CARPETA_MIGRACIONES = join(__dirname, 'migraciones');
 
@@ -11,6 +25,8 @@ export function abrirBD(ruta: string): BD {
   if (ruta !== ':memory:') mkdirSync(dirname(ruta), { recursive: true });
   const db = new DatabaseSync(ruta);
   db.exec('PRAGMA foreign_keys = ON');
+  // En disco: lecturas y escrituras a la vez sin bloquearse (WAL) y espera breve si otra conexión está escribiendo.
+  if (ruta !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000');
   return db;
 }
 
