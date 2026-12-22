@@ -5,6 +5,7 @@ import { puedeCambiarEstado, type EstadoSolicitud } from '../../../src/logica/re
 import {
   avisarCita, cambiarCita, cancelarCita, crearCita, guardarHorario, huecosLibres, leerCita, leerHorario,
 } from '../../servicios/agenda';
+import { prepararHipotesis } from '../../servicios/medico';
 import type { Ctx, Enrutador } from '../enrutador';
 import { ErrorHttp, validar } from '../http';
 import type { Servicios } from '../servicios';
@@ -136,6 +137,7 @@ export function rutasAgenda(r: Enrutador, srv: Servicios) {
     });
     db.prepare('UPDATE cita SET sina_ref = ?, mycare_ref = ? WHERE id = ?').run(sina.referencia, mycare.referencia, cita.id);
     db.prepare('UPDATE solicitud_cita SET mycare_ref = ? WHERE id = ?').run(mycare.referencia, s.id);
+    prepararHipotesis(srv, cita.id);
     await avisarCita(srv, cita.id, 'CITA_CONFIRMADA');
     return { citaId: cita.id, inicio: cita.inicio, fin: cita.fin, mycareRef: mycare.referencia };
   });

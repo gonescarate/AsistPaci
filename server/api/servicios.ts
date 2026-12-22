@@ -31,6 +31,8 @@ export interface Servicios {
   notificar: (cuentaId: number, tipo: string, titulo: string, enlace?: string) => void;
   // Registra un intento de acceso no permitido (bloque 7: registro de accesos).
   registrarDenegado: (ctx: Ctx, entidad: string, id: number | null, motivo: string) => void;
+  // Registra que alguien del personal ha abierto una ficha, conversación o documento (bloque 7).
+  registrarAcceso: (ctx: Ctx, accion: string, entidad: string, id: number | null, pacienteId: number | null) => void;
   // Enlaces de descarga de un solo uso (60 s): así no hace falta poner el token de sesión en una URL.
   descargas: Map<string, { nombre: string; mime: string; contenido: () => Buffer; expira: number }>;
   limites: {
@@ -80,6 +82,9 @@ export function crearServicios(dep: Dependencias): Servicios {
         .run(cuentaId, tipo, titulo, enlace ?? null, ahora().toISOString());
     },
     registrarDenegado() {
+      // Se completa en el bloque 7 (tabla registro_acceso).
+    },
+    registrarAcceso() {
       // Se completa en el bloque 7 (tabla registro_acceso).
     },
     descargas: new Map(),

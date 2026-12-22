@@ -1,5 +1,7 @@
 // Barra de pestañas inferior, como en cualquier app: Inicio, Consultar, Pedir cita, Mis citas y Urgencias.
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Constants from 'expo-constants';
+import { Redirect, type Href } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
@@ -17,8 +19,12 @@ function icono(lleno: Icono, vacio: Icono) {
   return IconoPestana;
 }
 
+// La app "MPC Médicos" (APP_VARIANT=medico) abre directamente la zona del médico.
+const APP_MEDICO = Constants.expoConfig?.extra?.variante === 'medico';
+
 export default function LayoutPestanas() {
   const t = useT();
+  if (APP_MEDICO) return <Redirect href={'/medico' as Href} />;
   return (
     <Tabs
       screenOptions={{

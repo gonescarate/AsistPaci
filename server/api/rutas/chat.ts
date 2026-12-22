@@ -67,13 +67,15 @@ export function rutasChat(r: Enrutador, srv: Servicios) {
     const insertar = db.prepare('INSERT INTO mensaje (conversacion_id, rol, texto, creado_en) VALUES (?, ?, ?, ?)');
     for (const m of entrada.mensajes.slice(guardados)) insertar.run(conv.id, m.rol, m.texto, iso);
 
-    const respuesta = await responderChat(db, srv.dep.asistente, entrada.mensajes, contexto);
+    const { interno, ...respuesta } = await responderChat(db, srv.dep.asistente, entrada.mensajes, contexto);
     insertar.run(conv.id, 'asistente', respuesta.mensaje, new Date(ctx.ahora.getTime() + 1).toISOString());
     db.prepare(
       `UPDATE conversacion SET actualizada_en = ?, urgencia = COALESCE(?, urgencia), especialidad_sugerida = COALESCE(?, especialidad_sugerida),
-         resumen_triaje = COALESCE(?, resumen_triaje), paciente_id = COALESCE(?, paciente_id) WHERE id = ?`,
+         resumen_triaje = COALESCE(?, resumen_triaje), paciente_id = COALESCE(?, paciente_id),
+         hipotesis = COALESCE(?, hipotesis), motivo_derivacion = COALESCE(?, motivo_derivacion) WHERE id = ?`,
     ).run(iso, respuesta.urgencia?.nivel ?? null, respuesta.recomendacion?.especialidad ?? null,
-      respuesta.recomendacion?.resumenTriaje ?? null, entrada.pacienteId ?? null, conv.id);
+      respuesta.recomendacion?.resumenTriaje ?? null, entrada.pacienteId ?? null,
+      interno?.hipotesis.length ? JSON.stringify(interno.hipotesis) : null, interno?.motivoDerivacion ?? null, conv.id);
 
     return { ...respuesta, conversacionId: conv.id, ...(clave ? { clave } : {}) };
   });

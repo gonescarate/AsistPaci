@@ -1,7 +1,7 @@
 import { FrankRuhlLibre_500Medium, FrankRuhlLibre_600SemiBold } from '@expo-google-fonts/frank-ruhl-libre';
 import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { ProveedorAuth } from '../estado/auth';
@@ -51,11 +51,17 @@ function Navegacion() {
       <Stack.Screen name="staff/agendas" options={{ title: 'Agendas' }} />
       <Stack.Screen name="staff/agenda/[id]" options={{ title: 'Agenda' }} />
       <Stack.Screen name="cuenta/cita/[id]" options={{ title: t.citaPaciente.titulo }} />
+      <Stack.Screen name="cuenta/informacion" options={{ title: t.informacion.titulo }} />
+      {/* App del médico (BLOQUE 4): zona propia con su inicio de sesión, en /medico. */}
+      <Stack.Screen name="medico" options={{ headerShown: false, title: 'MPC Médicos' }} />
     </Stack>
   );
 }
 
 export default function Layout() {
+  const ruta = usePathname();
+  // El personal trabaja sobre todo en el ordenador: su zona usa más ancho.
+  const anchoMax = ruta.startsWith('/medico') || ruta.startsWith('/staff') ? ANCHO.ancho : ANCHO.normal;
   const [fuentesListas] = useFonts({
     FrankRuhlLibre_500Medium, FrankRuhlLibre_600SemiBold, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold,
   });
@@ -73,7 +79,7 @@ export default function Layout() {
         <StatusBar style="dark" />
         {/* En el ordenador la app se ve como en el móvil: una columna centrada. En el teléfono ocupa toda la pantalla. */}
         <View style={{ flex: 1, backgroundColor: color.crema }}>
-          <View style={{ flex: 1, width: '100%', maxWidth: ANCHO.normal, alignSelf: 'center', backgroundColor: color.arena,
+          <View style={{ flex: 1, width: '100%', maxWidth: anchoMax, alignSelf: 'center', backgroundColor: color.arena,
             borderLeftWidth: 1, borderRightWidth: 1, borderColor: color.borde, overflow: 'hidden' }}>
             <Navegacion />
           </View>

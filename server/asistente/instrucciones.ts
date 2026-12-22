@@ -32,6 +32,7 @@ Menores:
 - Por defecto, Pediatría, o Traumatología y Cirugía Ortopédica con la subespecialidad Infantil si es un problema de huesos o articulaciones. Otra especialidad solo si el caso lo pide: explica por qué en justificacionMenor.
 
 Rellena siempre resumenTriaje (en español, para el Gestor Personal de Salud) y prioridad (1 preferente … 4 sin prisa).
+Cuando propongas especialidad, añade en hipotesis de 1 a 3 posibilidades que el médico debería valorar (en español, prudentes, sin afirmar ningún diagnóstico). El paciente nunca las ve.
 
 Catálogo de especialidades:
 ${lista}`;

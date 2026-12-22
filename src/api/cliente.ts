@@ -152,6 +152,27 @@ export interface PersonaStaff {
   id: number; nombre: string; email: string; rol: RolStaff; activo: boolean; profesionalId: number | null; profesional: string | null; conClave: boolean;
 }
 
+// App del médico (bloque 4).
+export interface CitaHoy {
+  id: number; inicio: string; fin: string; modalidad: string; estado: string; enlaceVideo: string | null; pacienteId: number;
+  paciente: string; apellidos: string | null; prioridad: number | null; edadMeses: number | null; motivo: string | null;
+}
+export interface PacienteMedico { id: number; nombre: string; apellidos: string | null; edadMeses: number | null; ultimaCita: string | null; proximaCita: string | null }
+export interface HipotesisFicha { id: number; origen: 'IA' | 'MEDICO'; texto: string; textoFinal: string | null; estado: 'PROPUESTA' | 'APROBADA' | 'RECHAZADA'; enviadaEn: string | null }
+export interface FichaPaciente {
+  paciente: { id: number; nombre: string; apellidos: string | null; edadMeses: number | null; sexo: string | null; idioma: string | null;
+    alergias: string | null; medicacion: string | null; tipoPago: string | null; aseguradora: string | null; responsable: string | null; relacion: string | null };
+  solicitudes: { id: number; estado: string; creadaEn: string; resumen: string | null; prioridad: number; especialidad: string | null }[];
+  conversaciones: { id: number; creadaEn: string; especialidadSugerida: string | null; urgencia: string | null; resumen: string | null;
+    motivoDerivacion: string | null; senalesAlarma: string; mensajes: { rol: 'paciente' | 'asistente'; texto: string; creadoEn: string }[] }[];
+  documentos: { id: number; nombre: string; mime: string; tamano: number; subidoEn: string }[];
+  hipotesis: HipotesisFicha[];
+  notas: { id: number; texto: string; creadaEn: string }[];
+  citas: { id: number; inicio: string; fin: string; estado: string; modalidad: string; enlaceVideo: string | null;
+    derivacionCorrecta: number | null; especialidadCorrecta: string | null }[];
+}
+export interface InformacionMedico { id: number; texto: string; creadaEn: string; leidaEn: string | null; profesional: string; paciente: string }
+
 export interface Tokens { acceso: string; accesoExpira: string; renovacion?: string; cuentaNueva?: boolean }
 
 // ---------- Llamadas ----------
@@ -231,4 +252,18 @@ export const api = {
   cancelarCitaGestor: (token: string, id: number) => llamar<{ id: number }>('POST', `/api/gestor/citas/${id}/cancelar`, {}, token),
   cambiarCitaGestor: (token: string, id: number, inicio: string) => llamar<{ id: number }>('POST', `/api/gestor/citas/${id}/cambiar`, { inicio }, token),
   pendientes: (token: string) => llamar<Pendientes>('GET', '/api/admin/pendientes', undefined, token),
+  // App del médico (bloque 4).
+  medicoHoy: (token: string, fecha?: string) => llamar<{ fecha: string; citas: CitaHoy[] }>('GET', `/api/medico/hoy${fecha ? `?fecha=${fecha}` : ''}`, undefined, token),
+  medicoPacientes: (token: string, q = '') => llamar<PacienteMedico[]>('GET', `/api/medico/pacientes?q=${encodeURIComponent(q)}`, undefined, token),
+  medicoFicha: (token: string, id: number) => llamar<FichaPaciente>('GET', `/api/medico/pacientes/${id}`, undefined, token),
+  medicoNota: (token: string, id: number, texto: string) => llamar<{ id: number }>('POST', `/api/medico/pacientes/${id}/notas`, { texto }, token),
+  medicoNuevaHipotesis: (token: string, id: number, texto: string) => llamar<{ id: number }>('POST', `/api/medico/pacientes/${id}/hipotesis`, { texto }, token),
+  medicoRevisarHipotesis: (token: string, id: number, accion: 'APROBAR' | 'RECHAZAR', texto?: string) =>
+    llamar<{ id: number; estado: string }>('PATCH', `/api/medico/hipotesis/${id}`, { accion, texto }, token),
+  medicoEnviarHipotesis: (token: string, id: number) => llamar<{ id: number }>('POST', `/api/medico/hipotesis/${id}/enviar`, {}, token),
+  medicoDerivacion: (token: string, citaId: number, v: { correcta: boolean; especialidadCorrecta?: string; comentario?: string }) =>
+    llamar<{ citaId: number }>('PUT', `/api/medico/citas/${citaId}/derivacion`, v, token),
+  medicoEnlaceDocumento: (token: string, id: number) => llamar<{ url: string }>('POST', `/api/medico/documentos/${id}/enlace`, {}, token),
+  // Paciente: información aprobada por su médico.
+  informacion: () => llamar<InformacionMedico[]>('GET', '/api/cuenta/informacion'),
 };

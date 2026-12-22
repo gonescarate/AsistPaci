@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { avisarCita, crearCita } from '../../servicios/agenda';
+import { prepararHipotesis } from '../../servicios/medico';
 import {
   crearPacienteSinCuenta, exigirConsentimientos, perfilDeCuenta, TELEFONO, titularDeCuenta, type Perfil,
 } from '../../servicios/pacientes';
@@ -53,6 +54,7 @@ const NuevaCita = z.object({
   pacienteId: z.number().int().optional(),
   profesionalId: z.number().int(),
   inicio: z.string().datetime(),
+  conversacionId: z.number().int().optional(),
   resumenTriaje: z.string().max(4000).optional(),
   aceptaPrivacidad: z.boolean().optional(),
   ...Pago,
@@ -206,6 +208,10 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
       origen: 'CITA', id: cita.id, pacienteNombre: perfil.nombre, pacienteTelefono: telefono, profesional, especialidad: null, fecha: cita.inicio,
     });
     db.prepare('UPDATE cita SET sina_ref = ?, mycare_ref = ? WHERE id = ?').run(sinaRef, referencia, cita.id);
+    if (c.conversacionId !== undefined && db.prepare('SELECT 1 FROM conversacion WHERE id = ? AND cuenta_id = ?').get(c.conversacionId, cuentaId)) {
+      db.prepare('UPDATE cita SET conversacion_id = ? WHERE id = ?').run(c.conversacionId, cita.id);
+      prepararHipotesis(srv, cita.id);
+    }
     await avisarCita(srv, cita.id, 'CITA_CONFIRMADA');
     return { id: cita.id, inicio: cita.inicio, profesional, codigoSeguimiento, myCare: enlacesMyCare(srv) };
   });

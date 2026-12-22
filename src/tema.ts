@@ -35,7 +35,8 @@ export const fuente = {
 export const espacio = { xs: 4, s: 8, m: 16, l: 24, xl: 32, xxl: 48 };
 export const radio = 12;
 // Ancho máximo del contenido en ordenador: formularios y listas, y portada.
-export const ANCHO = { normal: 600, ancho: 600 };
+// normal: la app del paciente (columna de móvil). ancho: zonas del personal en el ordenador (calendario, fichas).
+export const ANCHO = { normal: 600, ancho: 1100 };
 
 export const sombra = {
   shadowColor: '#223645',

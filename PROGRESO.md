@@ -100,3 +100,37 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 - Horarios reales de cada médico (o acceso a SINA para leerlos).
 - Plazo mínimo para que un paciente cancele o cambie desde la app (¿24 h?).
 - Herramienta de videollamada del hospital para generar los enlaces.
+
+## Bloque 4 — App del médico (22/12/2026)
+
+**Hecho**
+- Zona propia en `/medico` ("MPC Médicos") con su inicio de sesión (contraseña + código por email; solo rol MÉDICO enlazado
+  a su ficha de profesional). Pestañas: **Hoy**, **Calendario** (día / semana / mes), **Mis pacientes** (con buscador)
+  y **Mi agenda** (horario y ausencias). En el ordenador la zona del personal usa más ancho (1100 px).
+- **Ficha del paciente**: datos (edad, alergias, medicación, pago, responsable), resumen del asistente (motivo, especialidad
+  sugerida y por qué, signos de alarma), conversación completa, documentos (enlace de un solo uso), hipótesis a valorar,
+  "¿La derivación ha sido correcta?", notas privadas e historial de citas con él.
+- **Hipótesis**: el asistente (local o Claude) prepara 1–3 posibilidades; se guardan en la conversación y nunca llegan al
+  paciente. Al crearse la cita pasan a la ficha como "pendientes de valorar". El médico puede Aprobar, Editar (y aprobar),
+  Rechazar o escribir las suyas. Solo lo aprobado se puede **Enviar al paciente**: aparece en Mi cuenta → "Información de mi
+  médico" y le llega un email (sin datos de salud).
+- **Derivación correcta / incorrecta** (con la especialidad correcta y comentario): queda guardada para medir y mejorar el
+  asistente (bloque 9).
+- Permisos: el médico solo ve pacientes con cita o solicitud con él; si no, 403 (se registrará en el bloque 7). Las
+  aperturas de ficha y documentos ya llaman a `registrarAcceso` (se completa en el bloque 7).
+- Variante de app: `app.config.ts` (APP_VARIANT=medico → "MPC Médicos", abre directamente en `/medico`) y `eas.json` con
+  perfiles `medico-development / medico-preview / medico-production`. **No se ha compilado** nada.
+- Migración `0017_medico.sql` (hipotesis, informacion_paciente, valoracion_derivacion, nota_medico; cita.conversacion_id).
+- Tests: 224 en verde (API del médico: hoy, pacientes, ficha, 403 a otro médico, hipótesis aprobar/rechazar/enviar,
+  derivación, notas, documentos; matriz de permisos ampliada; lógica del calendario). Recorrido completo probado en Edge:
+  paciente habla y pide cita → gestor confirma → médico entra, ve calendario y ficha, aprueba y envía → el paciente lo ve.
+
+**Decisiones**
+- La app del médico está solo en español (los textos del paciente siguen en es/en).
+- Una hipótesis escrita por el médico se guarda ya aprobada; se envía cuando él pulsa "Enviar".
+- Lo enviado al paciente no se puede retirar desde la app (si hay error, el médico envía una corrección).
+- Identificadores de tienda provisionales: `es.memorialpubliocordon.pacientes` y `es.memorialpubliocordon.medicos`.
+
+**Pendiente / preguntar al hospital**
+- Identificadores y nombre definitivos de las dos apps en las tiendas (y cuenta de Apple/Google del hospital).
+- ¿Puede el médico enviar información al paciente directamente o debe pasar antes por otra revisión?

@@ -30,6 +30,16 @@ export const MATRIZ: { metodo: string; ruta: string; roles: Rol[]; cuerpo?: unkn
   { metodo: 'PATCH', ruta: '/api/gestor/citas/999999', roles: ['GESTOR', 'ADMIN'], cuerpo: { enlaceVideo: null } },
   { metodo: 'POST', ruta: '/api/medico/citas/999999/cancelar', roles: ['MEDICO'] },
   { metodo: 'POST', ruta: '/api/medico/citas/999999/cambiar', roles: ['MEDICO'], cuerpo: { inicio: '2027-01-11T08:00:00Z' } },
+  // Bloque 4 — app del médico.
+  { metodo: 'GET', ruta: '/api/medico/hoy', roles: ['MEDICO'] },
+  { metodo: 'GET', ruta: '/api/medico/pacientes', roles: ['MEDICO'] },
+  { metodo: 'GET', ruta: '/api/medico/pacientes/999999', roles: ['MEDICO'] },
+  { metodo: 'POST', ruta: '/api/medico/pacientes/999999/notas', roles: ['MEDICO'], cuerpo: { texto: 'Nota' } },
+  { metodo: 'POST', ruta: '/api/medico/pacientes/999999/hipotesis', roles: ['MEDICO'], cuerpo: { texto: 'Hipótesis' } },
+  { metodo: 'PATCH', ruta: '/api/medico/hipotesis/999999', roles: ['MEDICO'], cuerpo: { accion: 'APROBAR' } },
+  { metodo: 'POST', ruta: '/api/medico/hipotesis/999999/enviar', roles: ['MEDICO'] },
+  { metodo: 'PUT', ruta: '/api/medico/citas/999999/derivacion', roles: ['MEDICO'], cuerpo: { correcta: true } },
+  { metodo: 'POST', ruta: '/api/medico/documentos/999999/enlace', roles: ['MEDICO'] },
 ];
 
 describe('Permisos por rol en los endpoints del personal', () => {

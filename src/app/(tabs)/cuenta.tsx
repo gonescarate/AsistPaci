@@ -40,6 +40,7 @@ export default function MiCuenta() {
       <FilaNavegable icono="person-outline" titulo={t.cuenta.datos} detalle={t.cuenta.datosDetalle} href="/cuenta/datos" />
       <FilaNavegable icono="people-outline" titulo={t.cuenta.familiares} detalle={t.cuenta.familiaresDetalle} href="/cuenta/familiares" />
       <FilaNavegable icono="chatbubbles-outline" titulo={t.cuenta.conversaciones} detalle={t.cuenta.conversacionesDetalle} href="/cuenta/conversaciones" />
+      <FilaNavegable icono="medkit-outline" titulo={t.cuenta.informacion} detalle={t.cuenta.informacionDetalle} href="/cuenta/informacion" />
       <FilaNavegable icono="document-text-outline" titulo={t.cuenta.documentos} detalle={t.cuenta.documentosDetalle} href="/cuenta/documentos" />
       <FilaNavegable icono="shield-checkmark-outline" titulo={t.cuenta.privacidad} detalle={t.cuenta.privacidadDetalle} href="/cuenta/privacidad" />
       <View style={{ height: espacio.m }} />

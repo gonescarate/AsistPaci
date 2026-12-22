@@ -31,6 +31,8 @@ export interface RespuestaChat {
     ajuste: string | null;
   } | null;
   contenido: { titulo: string; url: string } | null;
+  // Solo para el servidor (ficha del médico). La ruta lo quita antes de responder al paciente.
+  interno?: { hipotesis: string[]; motivoDerivacion: string | null };
 }
 
 const MAX_PROFESIONALES = 5;
@@ -167,5 +169,9 @@ export async function responderChat(
       : { titulo: idioma === 'en' ? 'Nexus Health (Memorial)' : 'Nexus Health del Memorial', url: URL_NEXUS_HEALTH };
   }
 
-  return { mensaje, origen: propuesta.origen ?? 'ia', urgencia: null, recomendacion, contenido };
+  const interno = {
+    hipotesis: (propuesta.hipotesis ?? []).slice(0, 5),
+    motivoDerivacion: recomendacion ? (recomendacion.ajuste ?? `Propuesta del asistente: ${recomendacion.especialidad}`) : null,
+  };
+  return { mensaje, origen: propuesta.origen ?? 'ia', urgencia: null, recomendacion, contenido, interno };
 }

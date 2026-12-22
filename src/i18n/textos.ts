@@ -202,6 +202,10 @@ const es = {
     titulo: 'Tu cita', cambiar: 'Cambiar a otro día u hora', guardarCambio: 'Guardar el cambio', cancelar: 'Cancelar la cita',
     cancelarConfirmar: 'Sí, cancelar la cita', gestionar: 'Cambiar o cancelar', video: 'Entrar en la videollamada',
   },
+  informacion: {
+    titulo: 'Información de mi médico', vacio: 'Tu médico todavía no ha publicado nada para ti.',
+    nota: 'Lo ha revisado y aprobado tu médico. Si tienes dudas, coméntalas en tu consulta.', para: 'Para',
+  },
 };
 
 export type Textos = typeof es;
@@ -405,6 +409,10 @@ const en: Textos = {
   citaPaciente: {
     titulo: 'Your appointment', cambiar: 'Move to another day or time', guardarCambio: 'Save the change', cancelar: 'Cancel the appointment',
     cancelarConfirmar: 'Yes, cancel the appointment', gestionar: 'Change or cancel', video: 'Join the video call',
+  },
+  informacion: {
+    titulo: 'Information from my doctor', vacio: 'Your doctor has not posted anything for you yet.',
+    nota: 'Reviewed and approved by your doctor. If you have questions, raise them at your appointment.', para: 'For',
   },
 };
 

@@ -64,6 +64,27 @@ function vacia(mensaje: string, resumen: string): PropuestaAsistente {
   };
 }
 
+// Hipótesis genéricas para el médico (no confirmadas, pendientes de validación médica). El paciente nunca las ve.
+const HIPOTESIS: { especialidad: string; patrones?: RegExp[]; textos: string[] }[] = [
+  { especialidad: 'Traumatología y Cirugía Ortopédica', patrones: [/rodilla/, /knee/], textos: ['Valorar lesión meniscal o ligamentosa', 'Valorar condropatía o artrosis de rodilla'] },
+  { especialidad: 'Traumatología y Cirugía Ortopédica', patrones: [/hombro/, /shoulder/], textos: ['Valorar tendinopatía del manguito rotador', 'Valorar capsulitis o lesión del labrum'] },
+  { especialidad: 'Traumatología y Cirugía Ortopédica', patrones: [/espalda/, /lumbar/, /back/], textos: ['Valorar lumbalgia mecánica', 'Descartar radiculopatía si el dolor se irradia a la pierna'] },
+  { especialidad: 'Traumatología y Cirugía Ortopédica', textos: ['Valorar patología musculoesquelética de la zona referida'] },
+  { especialidad: 'Dermatología y Venereología', patrones: [/lunar/, /mancha/, /mole/], textos: ['Valorar lesión pigmentada con dermatoscopia'] },
+  { especialidad: 'Dermatología y Venereología', textos: ['Valorar dermatosis inflamatoria o infecciosa'] },
+  { especialidad: 'Cardiología', patrones: [/palpitac/, /palpitation/], textos: ['Valorar arritmia (ECG / Holter)'] },
+  { especialidad: 'Cardiología', textos: ['Valorar dolor torácico de esfuerzo', 'Valorar factores de riesgo cardiovascular'] },
+  { especialidad: 'Neumología', textos: ['Valorar tos persistente (asma, reflujo, goteo posnasal)'] },
+  { especialidad: 'Otorrinolaringología', patrones: [/vertigo/, /mareo/, /dizz/], textos: ['Valorar vértigo periférico (VPPB)'] },
+  { especialidad: 'Medicina Interna', textos: ['Valorar el cuadro general con analítica básica'] },
+];
+
+function hipotesisPara(especialidad: string, texto: string): string[] {
+  const t = normalizar(texto);
+  const regla = HIPOTESIS.find((h) => h.especialidad === especialidad && (!h.patrones || h.patrones.some((p) => p.test(t))));
+  return regla?.textos ?? ['Valorar el motivo de consulta descrito'];
+}
+
 export function buscarPista(texto: string): string | null {
   return PISTAS.find((p) => contieneAlguno(texto, p.patrones))?.especialidad ?? null;
 }
@@ -90,10 +111,10 @@ export class AsistenteLocal implements Asistente {
     const tieneDetalle = DETALLE.test(normalizar(todo)) || todo.length > 80;
 
     if (disponible && (tieneDetalle || turnos >= 2)) {
-      return { ...vacia(t.recomendar(disponible), resumen), recomendarCita: true, especialidad: disponible };
+      return { ...vacia(t.recomendar(disponible), resumen), recomendarCita: true, especialidad: disponible, hipotesis: hipotesisPara(disponible, todo) };
     }
     if (disponible) return vacia(t.detalle, resumen);
-    if (turnos >= 2) return { ...vacia(t.sinPista, resumen), recomendarCita: true, especialidad: 'Medicina Interna' };
+    if (turnos >= 2) return { ...vacia(t.sinPista, resumen), recomendarCita: true, especialidad: 'Medicina Interna', hipotesis: hipotesisPara('Medicina Interna', todo) };
     return vacia(t.noEntiendo, resumen);
   }
 }

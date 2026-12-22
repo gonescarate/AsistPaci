@@ -36,6 +36,8 @@ export const PropuestaSchema = z.object({
   prioridad: z.number().int().min(1).max(4).describe('1 preferente, 2 pronto, 3 normal, 4 sin prisa.'),
   resumenTriaje: z.string().describe('Resumen clínico breve en español para el Gestor Personal de Salud.'),
   temaSalud: z.string().nullable().describe('Enfermedad, prueba o tratamiento por el que pregunta, si lo hay.'),
+  hipotesis: z.array(z.string()).max(5).optional()
+    .describe('Hipótesis a valorar por el médico (no confirmadas). NUNCA se muestran al paciente.'),
 });
 
 // origen: quién respondió (Claude o el asistente básico de respaldo).
