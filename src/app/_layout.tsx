@@ -52,6 +52,7 @@ function Navegacion() {
       <Stack.Screen name="staff/agenda/[id]" options={{ title: 'Agenda' }} />
       <Stack.Screen name="cuenta/cita/[id]" options={{ title: t.citaPaciente.titulo }} />
       <Stack.Screen name="cuenta/cuestionario/[id]" options={{ title: t.cuestionario.titulo }} />
+      <Stack.Screen name="staff/admin/resultados" options={{ title: 'Resultados' }} />
       <Stack.Screen name="staff/admin/piloto" options={{ title: 'Piloto' }} />
       <Stack.Screen name="staff/admin/registro" options={{ title: 'Registro de accesos' }} />
       <Stack.Screen name="staff/admin/plantillas" options={{ title: 'Plantillas de resumen' }} />

@@ -240,3 +240,26 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 
 **Pendiente / preguntar al hospital**
 - Confirmar el alcance del piloto (¿todos los médicos de esas especialidades o solo algunos?) y la fecha de inicio.
+
+## Bloque 9 — Panel de resultados para dirección (22/12/2026)
+
+**Hecho**
+- ADMIN → **"Resultados"** (y **Descargar CSV**, separado por ";" y con BOM para que Excel lo abra bien):
+  conversaciones, solicitudes y citas por día o semana (hora de Madrid) y por especialidad; % de derivaciones correctas
+  según los médicos y principales correcciones; urgencias detectadas (112 / Urgencias del Memorial); tiempo medio de
+  solicitud a cita; uso de "Hablar con una persona"; valoración media de los pacientes; llamadas evitadas (estimación).
+- **REAL y SIMULADO siempre por separado**: es simulado lo marcado así (demo, agendas simuladas) o lo de pacientes ficticios.
+  Se añadió `solicitud_cita.simulado` (migración `0022`).
+- **Valoración del asistente**: al final del chat (cuando propone especialidad o deriva), "¿Te ha ayudado el asistente?"
+  con 1 a 5 estrellas; con o sin cuenta; se puede cambiar. Sin texto libre (no guarda datos personales).
+- Tests: 282 en verde (cálculos con datos controlados: totales, separación REAL/SIMULADO, días y semanas en hora de
+  Madrid, por especialidad, % de derivaciones y correcciones, urgencias, tiempo medio, valoración, llamadas evitadas,
+  sin datos, CSV; API de valoración y de resultados). Probado en Edge.
+
+**Decisiones**
+- "Llamadas evitadas" = solicitudes (no de "Le llamamos") que llegaron con el resumen completo (sin "No consta"): cada
+  una ahorra al gestor la llamada de recogida de datos. Es una estimación y así se indica en pantalla.
+- Por defecto se muestran los últimos 30 días.
+
+**Pendiente / preguntar al hospital**
+- ¿Qué indicadores quiere ver dirección cada semana? ¿Envío automático del informe por email?

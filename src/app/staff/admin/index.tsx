@@ -11,6 +11,7 @@ export default function PanelAdmin() {
   return (
     <Pantalla>
       <Texto variante="titulo">Panel ADMIN</Texto>
+      <FilaNavegable icono="stats-chart-outline" titulo="Resultados" detalle="Conversaciones, citas, derivaciones, urgencias y valoración (y CSV)" href="/staff/admin/resultados" />
       <FilaNavegable icono="people-outline" titulo="Personal" detalle="Altas, invitaciones y bajas de médicos, gestores y administradores" href="/staff/admin/personal" />
       <FilaNavegable icono="calendar-outline" titulo="Agendas de los médicos" detalle="Horarios, ausencias y citas" href="/staff/agendas" />
       <FilaNavegable icono="mail-unread-outline" titulo="Bandeja de solicitudes" detalle="Lo mismo que ven los gestores" href="/staff/bandeja" />

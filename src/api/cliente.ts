@@ -191,6 +191,20 @@ export interface EstadoPiloto {
   especialidades: { id: number; nombre: string; centerId: number; enPiloto: boolean | null; participa: boolean }[];
   profesionales: { id: number; nombre: string; especialidadId: number; enPiloto: boolean | null; participa: boolean }[];
 }
+// Resultados para dirección (bloque 9).
+export interface BloqueResultados {
+  datos: 'REAL' | 'SIMULADO';
+  totales: { conversaciones: number; solicitudes: number; citas: number };
+  porPeriodo: { periodo: string; conversaciones: number; solicitudes: number; citas: number }[];
+  porEspecialidad: { especialidad: string; conversaciones: number; solicitudes: number; citas: number }[];
+  derivaciones: { valoradas: number; correctas: number; porcentajeCorrectas: number | null; correcciones: { de: string; a: string; veces: number }[] };
+  urgencias: { llamar112: number; urgenciasMemorial: number };
+  tiempoMedioSolicitudACitaHoras: number | null;
+  hablarConPersona: { usos: number };
+  valoracion: { media: number | null; numero: number };
+  llamadasEvitadas: number;
+}
+export interface Resultados { desde: string; hasta: string; agrupacion: 'dia' | 'semana'; real: BloqueResultados; simulado: BloqueResultados }
 // Registro de accesos (bloque 7).
 export interface FilaRegistro {
   id: number; creadoEn: string; rol: string | null; accion: string; entidad: string | null; entidadId: number | null; pacienteId: number | null;
@@ -302,6 +316,10 @@ export const api = {
   activarPiloto: (token: string, activo: boolean) => llamar<EstadoPiloto>('PUT', '/api/admin/piloto', { activo }, token),
   marcarPiloto: (token: string, tipo: 'centers' | 'especialidades' | 'profesionales', id: number, enPiloto: boolean | null) =>
     llamar<{ ok: true }>('PATCH', `/api/admin/piloto/${tipo}/${id}`, { enPiloto }, token),
+  resultados: (token: string, filtros: Record<string, string>) =>
+    llamar<Resultados>('GET', `/api/admin/resultados?${new URLSearchParams(filtros).toString()}`, undefined, token),
+  valorarAsistente: (conversacionId: number, puntuacion: number, clave?: string) =>
+    llamar<{ ok: true }>('POST', `/api/conversaciones/${conversacionId}/valoracion`, { puntuacion, clave }),
   // Paciente: información aprobada por su médico.
   informacion: () => llamar<InformacionMedico[]>('GET', '/api/cuenta/informacion'),
 };

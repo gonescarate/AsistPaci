@@ -132,6 +132,10 @@ const es = {
     cambiar: (a: string) => `Tamaño de letra: ${a}. Pulsa para cambiarlo`, dictar: 'Dictar por voz', escuchando: 'Escuchando… habla ahora',
     parar: 'Dejar de escuchar',
   },
+  valorar: {
+    pregunta: '¿Te ha ayudado el asistente?', gracias: '¡Gracias por tu opinión!',
+    estrella: (n: number) => `${n} de 5`,
+  },
   llamamos: {
     intro: 'Déjanos tus datos y un Gestor Personal de Salud te llamará.', sobre: '¿Sobre qué quieres hablar? (opcional)', motivo: 'Motivo',
     motivoEj: 'Por ejemplo: quiero pedir cita con un traumatólogo', boton: 'Que me llamen',
@@ -356,6 +360,10 @@ const en: Textos = {
     tamano: 'Text size', normal: 'Normal', grande: 'Large', muyGrande: 'Extra large',
     cambiar: (a: string) => `Text size: ${a}. Press to change it`, dictar: 'Dictate by voice', escuchando: 'Listening… speak now',
     parar: 'Stop listening',
+  },
+  valorar: {
+    pregunta: 'Did the assistant help you?', gracias: 'Thank you for your feedback!',
+    estrella: (n: number) => `${n} out of 5`,
   },
   llamamos: {
     intro: 'Leave your details and a Personal Health Manager will call you.', sobre: 'What would you like to talk about? (optional)', motivo: 'Reason',

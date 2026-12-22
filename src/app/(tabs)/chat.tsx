@@ -9,6 +9,7 @@ import { api, type MensajeChat, type RespuestaChat } from '../../api/cliente';
 import { BotonDictar } from '../../componentes/BotonDictar';
 import { BotonPersona, irAHablarConPersona } from '../../componentes/BotonPersona';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
+import { ValorarAsistente } from '../../componentes/ValorarAsistente';
 import { Aviso, Boton, escalar, Icono, MensajeError, Texto } from '../../componentes/ui';
 import { useAuth } from '../../estado/auth';
 import { useEscala, usePreferencias } from '../../estado/preferencias';
@@ -148,6 +149,7 @@ export default function Chat() {
                       onPress={() => irACita({ especialidadId: String(rec.especialidadId) })} />
                   </View>
                 ) : null}
+                {(rec || ultima?.fueraDePiloto) && conversacion ? <ValorarAsistente conversacionId={conversacion.id} clave={conversacion.clave} /> : null}
                 <MensajeError error={error} />
               </>
             )}
