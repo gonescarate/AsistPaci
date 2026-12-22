@@ -1,30 +1,60 @@
-// "¿Para quién es la consulta?" (MEMORIAL.md §4), preguntado justo cuando importa: al empezar el chat o al pedir algo.
+// "¿Para quién es la consulta?" (MEMORIAL.md §4), preguntado justo cuando importa.
+// Con cuenta se elige entre el titular y sus familiares; sin cuenta, "para mí" o "para otra persona" (solo fecha de nacimiento).
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useAuth } from '../estado/auth';
 import { usePreferencias } from '../estado/preferencias';
 import { useSesion } from '../estado/sesion';
+import { useRutaActual } from '../utilidades/rutaActual';
 import { color, espacio, fuente, radio } from '../tema';
-import { Icono, Texto } from './ui';
+import { Icono, Texto, type NombreIcono } from './ui';
+
+function Opcion({ icono, titulo, detalle, onPress }: { icono: NombreIcono; titulo: string; detalle?: string; onPress: () => void }) {
+  return (
+    <Pressable style={({ pressed }) => [estilos.opcion, pressed && { backgroundColor: color.granateSuave }]} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={detalle ? `${titulo}. ${detalle}` : titulo}>
+      <View style={estilos.icono}><Icono nombre={icono} tam={26} colorIcono={color.blanco} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={estilos.opcionTexto}>{titulo}</Text>
+        {detalle ? <Texto variante="pequeno">{detalle}</Texto> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function edad(meses: number | null): string | undefined {
+  if (meses === null) return undefined;
+  return meses < 24 ? `${meses} meses` : `${Math.floor(meses / 12)} años`;
+}
 
 export function PreguntaParaQuien() {
   const { t } = usePreferencias();
-  const { elegirParaMi } = useSesion();
+  const { cuenta } = useAuth();
+  const { elegirPerfil, elegirParaMiSinCuenta } = useSesion();
+  const ruta = useRutaActual();
+  const perfiles = cuenta?.perfiles ?? [];
+  const titular = perfiles.find((p) => p.titular);
+
   return (
     <View style={estilos.caja}>
-      <Text style={estilos.pregunta}>{t.paraQuien.pregunta}</Text>
-      <Pressable style={({ pressed }) => [estilos.opcion, pressed && { backgroundColor: color.granateSuave }]} onPress={elegirParaMi}
-        accessibilityRole="button">
-        <View style={estilos.icono}><Icono nombre="person" tam={26} colorIcono={color.blanco} /></View>
-        <Text style={estilos.opcionTexto}>{t.paraQuien.paraMi}</Text>
-      </Pressable>
-      <Pressable style={({ pressed }) => [estilos.opcion, pressed && { backgroundColor: color.granateSuave }]} onPress={() => router.push('/para-otra')}
-        accessibilityRole="button">
-        <View style={estilos.icono}><Icono nombre="people" tam={26} colorIcono={color.blanco} /></View>
-        <View style={{ flex: 1 }}>
-          <Text style={estilos.opcionTexto}>{t.paraQuien.otra}</Text>
-          <Texto variante="pequeno">{t.paraQuien.otraDetalle}</Texto>
-        </View>
-      </Pressable>
+      <Text style={estilos.pregunta}>{t.elegir.pregunta}</Text>
+      {cuenta && titular ? (
+        <>
+          {perfiles.map((p) => (
+            <Opcion key={p.id} icono={p.titular ? 'person' : 'people'} titulo={p.titular ? `${t.elegir.yo} (${p.nombre})` : p.nombre}
+              detalle={p.titular ? undefined : edad(p.edadMeses)} onPress={() => elegirPerfil(p)} />
+          ))}
+          <Opcion icono="person-add" titulo={t.elegir.anadir} detalle={t.elegir.anadirDetalle}
+            onPress={() => router.push({ pathname: '/cuenta/familiar/[id]', params: { id: 'nuevo', volver: ruta } })} />
+        </>
+      ) : cuenta ? (
+        <Opcion icono="create" titulo={t.cuenta.completar} onPress={() => router.push({ pathname: '/cuenta/datos', params: { volver: ruta } })} />
+      ) : (
+        <>
+          <Opcion icono="person" titulo={t.elegir.yo} onPress={elegirParaMiSinCuenta} />
+          <Opcion icono="people" titulo={t.elegir.anadir} detalle={t.paraQuien.otraDetalle} onPress={() => router.push('/para-otra')} />
+        </>
+      )}
     </View>
   );
 }
@@ -32,8 +62,8 @@ export function PreguntaParaQuien() {
 // Línea compacta que recuerda para quién es y deja cambiarlo.
 export function LineaParaQuien() {
   const { t } = usePreferencias();
-  const { paraQuien, paciente, olvidarParaQuien } = useSesion();
-  const texto = paraQuien === 'OTRA_PERSONA' && paciente ? t.paraQuien.actual(paciente.nombre) : t.paraQuien.yo;
+  const { paraQuien, perfil, olvidarParaQuien } = useSesion();
+  const texto = perfil ? (perfil.titular ? t.paraQuien.yo : t.paraQuien.actual(perfil.nombre)) : paraQuien === 'OTRA_PERSONA' ? t.elegir.anadir : t.paraQuien.yo;
   return (
     <View style={estilos.linea}>
       <Icono nombre={paraQuien === 'OTRA_PERSONA' ? 'people' : 'person'} tam={20} />

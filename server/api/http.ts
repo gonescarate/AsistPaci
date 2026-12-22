@@ -1,5 +1,5 @@
-// Utilidades mínimas de HTTP: leer JSON, responder y errores con código.
-import type { IncomingMessage, ServerResponse } from 'node:http';
+// Utilidades mínimas de HTTP: leer JSON, validar y errores con código.
+import type { IncomingMessage } from 'node:http';
 import type { ZodType } from 'zod';
 
 export class ErrorHttp extends Error {
@@ -8,9 +8,11 @@ export class ErrorHttp extends Error {
   }
 }
 
-const LIMITE_CUERPO = 60 * 1024 * 1024;
+// Límite del cuerpo de una petición: 10 informes de hasta 10 MB en base64 caben de sobra.
+const LIMITE_CUERPO = 150 * 1024 * 1024;
 
 export async function leerJson(req: IncomingMessage): Promise<unknown> {
+  const tipo = req.headers['content-type'] ?? '';
   const trozos: Buffer[] = [];
   let total = 0;
   for await (const t of req) {
@@ -19,6 +21,7 @@ export async function leerJson(req: IncomingMessage): Promise<unknown> {
     trozos.push(t as Buffer);
   }
   if (total === 0) return {};
+  if (!tipo.includes('application/json')) throw new ErrorHttp(415, 'El cuerpo debe ser JSON');
   try {
     return JSON.parse(Buffer.concat(trozos).toString('utf8'));
   } catch {
@@ -33,21 +36,4 @@ export function validar<T>(esquema: ZodType<T>, datos: unknown): T {
     throw new ErrorHttp(400, `Datos no válidos — ${detalle}`);
   }
   return r.data;
-}
-
-export function responder(res: ServerResponse, estado: number, cuerpo: unknown): void {
-  res.writeHead(estado, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-  });
-  res.end(JSON.stringify(cuerpo));
-}
-
-export function responderCors(res: ServerResponse): void {
-  res.writeHead(204, {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  });
-  res.end();
 }

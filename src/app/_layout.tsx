@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
+import { ProveedorAuth } from '../estado/auth';
 import { ProveedorPreferencias, useT } from '../estado/preferencias';
 import { ProveedorSesion } from '../estado/sesion';
 import { ANCHO, color, fuente } from '../tema';
@@ -29,6 +30,16 @@ function Navegacion() {
       <Stack.Screen name="cita/confirmada" options={{ title: t.titulos.hecho, headerBackVisible: false }} />
       <Stack.Screen name="consulta/[tipo]" options={{ title: t.titulos.consulta }} />
       <Stack.Screen name="le-llamamos" options={{ title: t.titulos.leLlamamos }} />
+      <Stack.Screen name="entrar" options={{ title: t.entrar.titulo }} />
+      <Stack.Screen name="cuenta/datos" options={{ title: t.cuenta.datos }} />
+      <Stack.Screen name="cuenta/familiares" options={{ title: t.cuenta.familiares }} />
+      <Stack.Screen name="cuenta/familiar/[id]" options={{ title: t.familiares.nuevo }} />
+      <Stack.Screen name="cuenta/pedidos" options={{ title: t.cuenta.pedidos }} />
+      <Stack.Screen name="cuenta/conversaciones" options={{ title: t.cuenta.conversaciones }} />
+      <Stack.Screen name="cuenta/conversacion/[id]" options={{ title: t.cuenta.conversaciones }} />
+      <Stack.Screen name="cuenta/documentos" options={{ title: t.cuenta.documentos }} />
+      <Stack.Screen name="cuenta/avisos" options={{ title: t.cuenta.avisos }} />
+      <Stack.Screen name="cuenta/privacidad" options={{ title: t.cuenta.privacidad }} />
       {/* Personal del hospital: no aparece en la app del paciente; se entra por la dirección /staff. */}
       <Stack.Screen name="staff/index" options={{ title: 'Acceso del personal' }} />
       <Stack.Screen name="staff/bandeja" options={{ title: 'Bandeja de gestores' }} />
@@ -50,6 +61,7 @@ export default function Layout() {
 
   return (
     <ProveedorPreferencias>
+      <ProveedorAuth>
       <ProveedorSesion>
         <StatusBar style="dark" />
         {/* En el ordenador la app se ve como en el móvil: una columna centrada. En el teléfono ocupa toda la pantalla. */}
@@ -60,6 +72,7 @@ export default function Layout() {
           </View>
         </View>
       </ProveedorSesion>
+      </ProveedorAuth>
     </ProveedorPreferencias>
   );
 }

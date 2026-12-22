@@ -1,0 +1,82 @@
+// Lo que comparten todas las rutas: dependencias, cifrado, reloj, transacciones, emails, avisos y límites de peticiones.
+import type { ModoReserva } from '../../src/logica/reserva';
+import type { Asistente } from '../asistente/tipos';
+import type { Config } from '../config';
+import type { BD } from '../db/conexion';
+import type { EnviadorEmail } from '../email/enviador';
+import { componerEmail, type Idioma, type Plantilla } from '../email/plantillas';
+import type { Integraciones } from '../integrations';
+import { Cifrador } from '../seguridad/cifrado';
+import { Limitador } from '../seguridad/limitador';
+
+export interface Dependencias {
+  db: BD;
+  modoReserva: ModoReserva;
+  asistente: Asistente;
+  integraciones: Integraciones;
+  carpetaSubidas: string;
+  email: EnviadorEmail;
+  config: Config;
+  reloj?: () => Date;
+}
+
+export interface Servicios {
+  dep: Dependencias;
+  db: BD;
+  cif: Cifrador;
+  ahora: () => Date;
+  enTransaccion: <T>(fn: () => T) => T;
+  enviarEmail: (para: string, idioma: Idioma, plantilla: Plantilla) => Promise<void>;
+  notificar: (cuentaId: number, tipo: string, titulo: string, enlace?: string) => void;
+  // Enlaces de descarga de un solo uso (60 s): así no hace falta poner el token de sesión en una URL.
+  descargas: Map<string, { nombre: string; mime: string; contenido: () => Buffer; expira: number }>;
+  limites: {
+    codigoEmail: Limitador;
+    codigoIp: Limitador;
+    chatIp: Limitador;
+    chatCuenta: Limitador;
+    loginStaff: Limitador;
+  };
+}
+
+export function crearServicios(dep: Dependencias): Servicios {
+  const { db } = dep;
+  const ahora = dep.reloj ?? (() => new Date());
+  return {
+    dep,
+    db,
+    cif: new Cifrador(dep.config.claveCifrado, dep.config.secreto),
+    ahora,
+    enTransaccion<T>(fn: () => T): T {
+      db.exec('BEGIN');
+      try {
+        const r = fn();
+        db.exec('COMMIT');
+        return r;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    },
+    async enviarEmail(para, idioma, plantilla) {
+      try {
+        await dep.email.enviar(componerEmail(para, idioma, plantilla));
+      } catch (e) {
+        // Un fallo del correo no debe romper la operación; queda en el registro del servidor (sin datos personales).
+        console.error('No se pudo enviar un email:', (e as Error).message);
+      }
+    },
+    notificar(cuentaId, tipo, titulo, enlace) {
+      db.prepare('INSERT INTO notificacion (cuenta_id, tipo, titulo, enlace, creada_en) VALUES (?, ?, ?, ?, ?)')
+        .run(cuentaId, tipo, titulo, enlace ?? null, ahora().toISOString());
+    },
+    descargas: new Map(),
+    limites: {
+      codigoEmail: new Limitador(5, 15 * 60 * 1000),
+      codigoIp: new Limitador(20, 15 * 60 * 1000),
+      chatIp: new Limitador(60, 10 * 60 * 1000),
+      chatCuenta: new Limitador(40, 10 * 60 * 1000),
+      loginStaff: new Limitador(10, 15 * 60 * 1000),
+    },
+  };
+}

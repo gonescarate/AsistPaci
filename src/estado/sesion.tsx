@@ -1,18 +1,22 @@
-// Estado de la sesión: para quién es la consulta (§4) y quién la lleva. Vive solo en memoria.
+// Estado de la sesión de uso: para quién es la consulta y la conversación en curso.
+// Con cuenta se elige un perfil (titular o familiar); sin cuenta solo se guarda la fecha de nacimiento para el chat.
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { ContextoChat, DatosPaciente, DatosResponsable } from '../api/cliente';
+import type { ContextoChat, Perfil } from '../api/cliente';
 import { edadEnMeses, parsearFechaNacimiento, type ParaQuien } from '../logica/menores';
+import { useAuth } from './auth';
 
 interface Sesion {
   // null: todavía no se ha preguntado.
   paraQuien: ParaQuien | null;
-  paciente: DatosPaciente | null;
-  responsable: DatosResponsable | null;
+  perfil: Perfil | null;
   edadMeses: number | undefined;
+  conversacion: { id: number; clave?: string } | null;
   tokenStaff: string | null;
-  elegirParaMi: () => void;
-  elegirOtraPersona: (paciente: DatosPaciente, responsable: DatosResponsable) => void;
+  elegirPerfil: (p: Perfil) => void;
+  elegirParaMiSinCuenta: () => void;
+  elegirOtraSinCuenta: (fechaNacimiento: string) => void;
   olvidarParaQuien: () => void;
+  setConversacion: (c: { id: number; clave?: string } | null) => void;
   setTokenStaff: (t: string | null) => void;
   contextoChat: ContextoChat;
 }
@@ -20,22 +24,28 @@ interface Sesion {
 const Contexto = createContext<Sesion | null>(null);
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {
+  const { cuenta } = useAuth();
   const [paraQuien, setParaQuien] = useState<ParaQuien | null>(null);
-  const [paciente, setPaciente] = useState<DatosPaciente | null>(null);
-  const [responsable, setResponsable] = useState<DatosResponsable | null>(null);
+  const [perfilId, setPerfilId] = useState<number | null>(null);
+  const [fechaOtra, setFechaOtra] = useState<string | null>(null);
+  const [conversacion, setConversacion] = useState<{ id: number; clave?: string } | null>(null);
   const [tokenStaff, setTokenStaff] = useState<string | null>(null);
 
   const valor = useMemo<Sesion>(() => {
-    const nacimiento = paciente?.fechaNacimiento ? parsearFechaNacimiento(paciente.fechaNacimiento) : null;
-    const edadMeses = nacimiento ? edadEnMeses(nacimiento) : undefined;
+    // El perfil elegido solo vale si sigue siendo de la cuenta con la sesión abierta.
+    const perfil = cuenta?.perfiles.find((p) => p.id === perfilId) ?? null;
+    const fecha = fechaOtra ? parsearFechaNacimiento(fechaOtra) : null;
+    const edadMeses = perfil?.edadMeses ?? (fecha ? edadEnMeses(fecha) : undefined);
+    const efectivo: ParaQuien | null = perfil ? (perfil.titular ? 'YO' : 'OTRA_PERSONA') : perfilId !== null ? null : paraQuien;
     return {
-      paraQuien, paciente, responsable, edadMeses, tokenStaff, setTokenStaff,
-      elegirParaMi: () => { setParaQuien('YO'); setPaciente(null); setResponsable(null); },
-      elegirOtraPersona: (p, r) => { setParaQuien('OTRA_PERSONA'); setPaciente(p); setResponsable(r); },
-      olvidarParaQuien: () => { setParaQuien(null); setPaciente(null); setResponsable(null); },
-      contextoChat: { paraQuien: paraQuien ?? 'YO', edadMeses, relacion: responsable?.relacion },
+      paraQuien: efectivo, perfil, edadMeses, conversacion, tokenStaff, setTokenStaff, setConversacion,
+      elegirPerfil: (p) => { setPerfilId(p.id); setParaQuien(p.titular ? 'YO' : 'OTRA_PERSONA'); setFechaOtra(null); },
+      elegirParaMiSinCuenta: () => { setParaQuien('YO'); setPerfilId(null); setFechaOtra(null); },
+      elegirOtraSinCuenta: (f) => { setParaQuien('OTRA_PERSONA'); setPerfilId(null); setFechaOtra(f); },
+      olvidarParaQuien: () => { setParaQuien(null); setPerfilId(null); setFechaOtra(null); },
+      contextoChat: { paraQuien: efectivo ?? 'YO', edadMeses, relacion: perfil?.relacion ?? undefined },
     };
-  }, [paraQuien, paciente, responsable, tokenStaff]);
+  }, [cuenta, paraQuien, perfilId, fechaOtra, conversacion, tokenStaff]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

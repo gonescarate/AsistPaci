@@ -37,7 +37,7 @@ export default function LayoutPestanas() {
       <Tabs.Screen name="index" options={{ title: t.pestanas.inicio, headerTitle: () => <Marca />, tabBarIcon: icono('home', 'home-outline') }} />
       <Tabs.Screen name="chat" options={{ title: t.pestanas.consultar, headerTitle: t.titulos.consultar, tabBarIcon: icono('chatbubbles', 'chatbubbles-outline') }} />
       <Tabs.Screen name="centros" options={{ title: t.pestanas.pedirCita, headerTitle: t.titulos.pedirCita, tabBarIcon: icono('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="mis-citas" options={{ title: t.pestanas.misCitas, headerTitle: t.titulos.misCitas, tabBarIcon: icono('list', 'list-outline') }} />
+      <Tabs.Screen name="cuenta" options={{ title: t.pestanas.misCitas, headerTitle: t.titulos.misCitas, tabBarIcon: icono('person-circle', 'person-circle-outline') }} />
       <Tabs.Screen
         name="urgencias"
         options={{ title: t.pestanas.urgencias, headerTitle: t.titulos.urgencias, tabBarActiveTintColor: color.peligro, tabBarIcon: icono('medkit', 'medkit-outline') }}

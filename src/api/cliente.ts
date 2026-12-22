@@ -1,24 +1,53 @@
-// Llamadas de la app al servidor de MPC Hospital.
-import type { ModoReserva, Modalidad, PreferenciaHorario } from '../logica/reserva';
-import type { TipoPago } from '../logica/seguros';
+// Llamadas de la app al servidor de MPC Hospital. Añade el token de la sesión y lo renueva solo si ha caducado.
+import { Platform } from 'react-native';
 import type { NivelUrgencia } from '../logica/urgencias';
 import type { ParaQuien, RelacionResponsable } from '../logica/menores';
+import type { ModoReserva, Modalidad, PreferenciaHorario } from '../logica/reserva';
+import type { TipoPago } from '../logica/seguros';
 
-const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+export const BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+const ES_WEB = Platform.OS === 'web';
 
-async function llamar<T>(metodo: string, ruta: string, cuerpo?: unknown, token?: string): Promise<T> {
-  let r: Response;
+// Lo rellena el proveedor de sesión (src/estado/auth.tsx).
+export const sesionApi: {
+  acceso: () => string | null;
+  renovar: () => Promise<string | null>;
+} = { acceso: () => null, renovar: async () => null };
+
+export class ErrorApi extends Error {
+  constructor(readonly estado: number, mensaje: string) {
+    super(mensaje);
+  }
+}
+
+async function peticion(metodo: string, ruta: string, cuerpo: unknown, token: string | null): Promise<Response> {
   try {
-    r = await fetch(`${BASE}${ruta}`, {
+    return await fetch(`${BASE}${ruta}`, {
       method: metodo,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(ES_WEB ? { 'X-Cliente': 'web' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      // En la web, la cookie httpOnly de renovación solo viaja a /api/auth.
+      credentials: ES_WEB && ruta.startsWith('/api/auth') ? 'include' : 'omit',
     });
   } catch {
-    throw new Error('No hay conexión con el servidor. Inténtalo de nuevo o llama al 913 548 990.');
+    throw new ErrorApi(0, 'No hay conexión con el servidor. Inténtalo de nuevo o llama al 913 548 990.');
+  }
+}
+
+export async function llamar<T>(metodo: string, ruta: string, cuerpo?: unknown, tokenFijo?: string): Promise<T> {
+  let token = tokenFijo ?? sesionApi.acceso();
+  let r = await peticion(metodo, ruta, cuerpo, token);
+  // Acceso caducado: se renueva una vez y se repite la petición.
+  if (r.status === 401 && token && !tokenFijo) {
+    token = await sesionApi.renovar();
+    if (token) r = await peticion(metodo, ruta, cuerpo, token);
   }
   const datos = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((datos as { error?: string }).error ?? `Error ${r.status}`);
+  if (!r.ok) throw new ErrorApi(r.status, (datos as { error?: string }).error ?? `Error ${r.status}`);
   return datos as T;
 }
 
@@ -52,15 +81,36 @@ export interface RespuestaChat {
     prioridad: number; resumenTriaje: string; ajuste: string | null;
   } | null;
   contenido: { titulo: string; url: string } | null;
+  conversacionId: number;
+  clave?: string;
 }
 
 export interface DatosPaciente { nombre: string; telefono?: string; email?: string; fechaNacimiento?: string; idioma?: 'es' | 'en' }
 export interface DatosResponsable { nombre: string; telefono: string; relacion: RelacionResponsable }
 
+export interface Perfil {
+  id: number; titular: boolean; nombre: string; apellidos: string | null; fechaNacimiento: string | null; edadMeses: number | null;
+  sexo: string | null; telefono: string | null; idioma: string; documentoTipo: string | null; documento: string | null;
+  numeroHistoria: string | null; alergias: string | null; medicacion: string | null; tipoPago: string | null; aseguradora: string | null;
+  relacion: RelacionResponsable | null;
+}
+
+export interface PerfilEntrada {
+  nombre: string; apellidos?: string; fechaNacimiento: string; sexo?: string; telefono?: string; idioma: 'es' | 'en';
+  documentoTipo?: string; documento?: string; numeroHistoria?: string; alergias?: string; medicacion?: string;
+  tipoPago?: TipoPago; aseguradora?: string; relacion?: RelacionResponsable;
+}
+
+export type Consentimiento = 'PRIVACIDAD' | 'DATOS_SALUD' | 'MEJORA_IA';
+
+export interface Cuenta {
+  email: string; idioma: 'es' | 'en'; perfiles: Perfil[]; consentimientos: Consentimiento[]; versionConsentimientos: string; avisosSinLeer: number;
+}
+
 export interface NuevaSolicitud {
-  paciente: DatosPaciente; responsable?: DatosResponsable; profesionalId?: number; especialidadId?: number;
-  preferenciaDias?: string; preferenciaHorario: PreferenciaHorario; modalidad: Modalidad; resumenTriaje?: string;
-  prioridad?: number; leLlamamos?: boolean; tipoPago: TipoPago; aseguradora?: string; aceptaPrivacidad: true;
+  pacienteId?: number; paciente?: DatosPaciente; responsable?: DatosResponsable; profesionalId?: number; especialidadId?: number;
+  preferenciaDias?: string; preferenciaHorario: PreferenciaHorario; modalidad: Modalidad; resumenTriaje?: string; conversacionId?: number;
+  prioridad?: number; leLlamamos?: boolean; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean;
 }
 
 export interface Hueco { id: number; profesionalId: number; inicio: string; modalidad: string }
@@ -73,11 +123,14 @@ export interface Seguimiento {
   profesional: string | null; especialidad: string | null; fecha: string | null;
 }
 
+export interface Pedido extends Seguimiento { id: number; paciente: string; enlaceVideo: string | null }
+
 export interface SolicitudBandeja {
   id: number; estado: string; prioridad: number; creadaEn: string; leLlamamos: boolean; telefono: string;
   preferenciaDias: string | null; preferenciaHorario: string; modalidad: string; resumenTriaje: string | null;
   tipoPago: string; aseguradora: string | null; idioma: string; nota: string | null; paciente: string;
   fechaNacimiento: string | null; responsable: string | null; relacion: string | null; profesional: string | null; especialidad: string | null;
+  profesionalId: number | null; especialidadId: number | null;
 }
 
 export interface Pendientes {
@@ -87,6 +140,8 @@ export interface Pendientes {
   temas: { clave: string; tema: string; detalle: string; estado: string }[];
 }
 
+export interface Tokens { acceso: string; accesoExpira: string; renovacion?: string; cuentaNueva?: boolean }
+
 // ---------- Llamadas ----------
 
 export const api = {
@@ -95,15 +150,43 @@ export const api = {
   especialidad: (id: number) => llamar<Especialidad>('GET', `/api/especialidades/${id}`),
   profesionales: () => llamar<(ProfesionalResumen & { especialidadId: number; especialidad: string })[]>('GET', '/api/profesionales'),
   profesional: (id: number) => llamar<Profesional>('GET', `/api/profesionales/${id}`),
-  chat: (mensajes: MensajeChat[], contexto: ContextoChat) => llamar<RespuestaChat>('POST', '/api/chat', { mensajes, contexto }),
+  chat: (c: { mensajes: MensajeChat[]; contexto: ContextoChat; conversacionId?: number; clave?: string; pacienteId?: number }) =>
+    llamar<RespuestaChat>('POST', '/api/chat', c),
+  vincularConversacion: (id: number, clave: string) => llamar<{ ok: true }>('POST', `/api/conversaciones/${id}/vincular`, { clave }),
   crearSolicitud: (s: NuevaSolicitud) => llamar<{ id: number; codigoSeguimiento: string; myCare: Config['myCare'] }>('POST', '/api/solicitudes', s),
   huecos: (profesionalId: number) => llamar<Hueco[]>('GET', `/api/profesionales/${profesionalId}/huecos`),
-  reservarCita: (c: { paciente: DatosPaciente; responsable?: DatosResponsable; huecoId: number; resumenTriaje?: string; tipoPago: TipoPago; aseguradora?: string; aceptaPrivacidad: true }) =>
+  reservarCita: (c: { pacienteId?: number; huecoId: number; resumenTriaje?: string; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean }) =>
     llamar<{ id: number; inicio: string; profesional: string; codigoSeguimiento: string; myCare: Config['myCare'] }>('POST', '/api/citas', c),
-  crearConsulta: (c: { tipo: TipoConsulta; paciente: DatosPaciente; responsable?: DatosResponsable; motivo?: string; pais?: string;
-    destinoViaje?: string; fechaViaje?: string; idiomaInformes?: 'es' | 'en'; documentos: Documento[]; aceptaPrivacidad: true }) =>
+  crearConsulta: (c: { tipo: TipoConsulta; pacienteId?: number; motivo?: string; pais?: string; destinoViaje?: string; fechaViaje?: string;
+    idiomaInformes?: 'es' | 'en'; documentos: Documento[]; aceptaPrivacidad?: boolean }) =>
     llamar<{ id: number; equipoDestino: string; codigoSeguimiento: string }>('POST', '/api/consultas', c),
   seguimiento: (codigos: string[]) => llamar<Seguimiento[]>('GET', `/api/seguimiento?codigos=${codigos.join(',')}`),
+
+  // Entrar con email y código.
+  pedirCodigo: (email: string, idioma: 'es' | 'en') => llamar<{ enviado: true }>('POST', '/api/auth/codigo', { email, idioma }),
+  verificarCodigo: (email: string, codigo: string, idioma: 'es' | 'en') => llamar<Tokens>('POST', '/api/auth/verificar', { email, codigo, idioma }),
+  renovar: (renovacion?: string) => llamar<Tokens>('POST', '/api/auth/renovar', { renovacion }, ''),
+  salir: () => llamar<{ ok: true }>('POST', '/api/auth/salir', {}),
+  salirTodo: () => llamar<{ ok: true }>('POST', '/api/auth/salir-todo', {}),
+
+  // Mi cuenta.
+  cuenta: () => llamar<Cuenta>('GET', '/api/cuenta'),
+  guardarPerfil: (p: PerfilEntrada) => llamar<Perfil>('PUT', '/api/cuenta/perfil', p),
+  anadirFamiliar: (p: PerfilEntrada) => llamar<Perfil>('POST', '/api/cuenta/familiares', p),
+  editarFamiliar: (id: number, p: PerfilEntrada) => llamar<Perfil>('PUT', `/api/cuenta/familiares/${id}`, p),
+  quitarFamiliar: (id: number) => llamar<{ ok: true }>('DELETE', `/api/cuenta/familiares/${id}`),
+  consentimiento: (tipo: Consentimiento, aceptar: boolean) =>
+    llamar<{ consentimientos: Consentimiento[] }>('POST', '/api/cuenta/consentimientos', { tipo, aceptar }),
+  pedidos: () => llamar<Pedido[]>('GET', '/api/cuenta/pedidos'),
+  conversaciones: () => llamar<{ id: number; creadaEn: string; especialidad: string | null; urgencia: string | null; primerMensaje: string | null }[]>('GET', '/api/cuenta/conversaciones'),
+  conversacion: (id: number) => llamar<{ id: number; creadaEn: string; especialidad: string | null; mensajes: (MensajeChat & { creadoEn: string })[] }>('GET', `/api/cuenta/conversaciones/${id}`),
+  documentos: () => llamar<{ id: number; nombre: string; mime: string; tamano: number; subidoEn: string; paciente: string | null }[]>('GET', '/api/cuenta/documentos'),
+  enlaceDescarga: (documentoId?: number) => llamar<{ url: string }>('POST', '/api/cuenta/descargas', { documentoId }),
+  avisos: () => llamar<{ id: number; tipo: string; titulo: string; enlace: string | null; creadaEn: string; leidaEn: string | null }[]>('GET', '/api/cuenta/notificaciones'),
+  marcarAvisosLeidos: () => llamar<{ ok: true }>('POST', '/api/cuenta/notificaciones/leidas', {}),
+  eliminarCuenta: () => llamar<{ ok: true }>('DELETE', '/api/cuenta', { confirmar: 'ELIMINAR' }),
+
+  // Personal (provisional hasta el bloque 2).
   bandeja: (token: string) => llamar<SolicitudBandeja[]>('GET', '/api/gestor/solicitudes', undefined, token),
   cambiarEstado: (token: string, id: number, estado: string, nota?: string) =>
     llamar<{ id: number }>('PATCH', `/api/gestor/solicitudes/${id}`, { estado, nota }, token),

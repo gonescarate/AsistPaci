@@ -1,14 +1,15 @@
-// Pedir cita según MODO_RESERVA (MEMORIAL.md §6): SOLICITUD (lo real hoy) o AGENDA (huecos ficticios), con pago (§8).
-// Pasos: ¿para quién? → cuándo, pago y contacto → revisar y aceptar privacidad → enviar.
+// Pedir cita según MODO_RESERVA (MEMORIAL.md §6): SOLICITUD (lo real hoy) o AGENDA, con pago (§8).
+// Hace falta sesión (BLOQUE 1). Pasos: ¿para quién? → cuándo y pago → revisar y aceptar → enviar.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Config, type Especialidad, type Hueco, type Profesional } from '../../api/cliente';
-import { DatosContacto, useContacto } from '../../componentes/DatosContacto';
 import { FormularioPago, textoPago } from '../../componentes/FormularioPago';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
+import { RequiereSesion } from '../../componentes/RequiereSesion';
 import { Revision } from '../../componentes/Revision';
-import { Boton, Campo, Cargando, Icono, MensajeError, Pantalla, Paso, Selector, Tarjeta, Texto } from '../../componentes/ui';
+import { Aviso, Boton, Campo, Cargando, Icono, MensajeError, Pantalla, Paso, Selector, Tarjeta, Texto } from '../../componentes/ui';
+import { useAuth, useTitular } from '../../estado/auth';
 import { usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
 import type { Modalidad, PreferenciaHorario } from '../../logica/reserva';
@@ -16,14 +17,16 @@ import type { TipoPago } from '../../logica/seguros';
 import { color, espacio } from '../../tema';
 
 function formatearHueco(inicio: string): string {
-  const [fecha, hora] = inicio.split('T');
-  const [a, m, d] = fecha.split('-');
-  return `${d}/${m}/${a} · ${hora.slice(0, 5)}`;
+  const d = new Date(inicio.endsWith('Z') || inicio.includes('+') ? inicio : `${inicio}`);
+  if (isNaN(d.getTime())) return inicio;
+  return d.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function NuevaCita() {
-  const { t, anadirPedido } = usePreferencias();
-  const { paraQuien, paciente } = useSesion();
+  const { t } = usePreferencias();
+  const { cuenta, cargando } = useAuth();
+  const titular = useTitular();
+  const { perfil, conversacion } = useSesion();
   const params = useLocalSearchParams<{ profesionalId?: string; especialidadId?: string; resumenTriaje?: string; prioridad?: string }>();
   const profesionalId = params.profesionalId ? Number(params.profesionalId) : undefined;
   const especialidadId = params.especialidadId ? Number(params.especialidadId) : undefined;
@@ -35,9 +38,8 @@ export default function NuevaCita() {
   const [dias, setDias] = useState('');
   const [horario, setHorario] = useState<PreferenciaHorario>('INDIFERENTE');
   const [modalidad, setModalidad] = useState<Modalidad>('PRESENCIAL');
-  const [tipoPago, setTipoPago] = useState<TipoPago>('PRIVADO');
-  const [aseguradora, setAseguradora] = useState('');
-  const contacto = useContacto();
+  const [tipoPago, setTipoPago] = useState<TipoPago | null>(null);
+  const [aseguradora, setAseguradora] = useState<string | null>(null);
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,39 +56,36 @@ export default function NuevaCita() {
     }).catch((e: Error) => setError(e.message));
   }, [profesionalId, especialidadId]);
 
-  const agenda = config?.modoReserva === 'AGENDA' && Boolean(profesionalId);
+  if (cargando || !config) return <Pantalla>{error ? <MensajeError error={error} /> : <Cargando />}</Pantalla>;
+  if (!cuenta) return <Pantalla><RequiereSesion /></Pantalla>;
+  if (!titular || !perfil) return <Pantalla><PreguntaParaQuien /></Pantalla>;
+
+  const pago = (tipoPago ?? perfil.tipoPago ?? 'PRIVADO') as TipoPago;
+  const nombreAseguradora = aseguradora ?? perfil.aseguradora ?? '';
+  const agenda = config.modoReserva === 'AGENDA' && Boolean(profesionalId);
   // La videollamada solo se ofrece cuando el hospital ha confirmado que ese médico la hace.
   const ofreceVideo = Boolean(prof?.videollamada && !prof.pendienteConfirmar);
   const titulo = prof?.nombre ?? esp?.nombre ?? '';
+  const hueco = huecos?.find((h) => String(h.id) === huecoId);
   const textoHorario = agenda
-    ? (huecos?.find((h) => String(h.id) === huecoId) ? formatearHueco(huecos!.find((h) => String(h.id) === huecoId)!.inicio) : '')
+    ? (hueco ? formatearHueco(hueco.inicio) : '')
     : [{ MANANA: t.cita.manana, TARDE: t.cita.tarde, INDIFERENTE: t.cita.igual }[horario], dias.trim()].filter(Boolean).join(' · ');
-
-  function aRevision() {
-    setError(null);
-    if (agenda && !huecoId) return setError(t.cita.errHueco);
-    if (!contacto.valido) return setError(t.comun.datosInvalidos);
-    setRevisando(true);
-  }
 
   async function enviar() {
     setError(null);
     setEnviando(true);
     try {
-      const pago = { tipoPago, aseguradora: aseguradora.trim() || undefined, aceptaPrivacidad: true as const };
+      const comun = { pacienteId: perfil!.id, tipoPago: pago, aseguradora: nombreAseguradora.trim() || undefined, aceptaPrivacidad: true };
       if (agenda) {
-        const r = await api.reservarCita({ ...contacto.envio, huecoId: Number(huecoId), resumenTriaje: params.resumenTriaje || undefined, ...pago });
-        anadirPedido({ codigo: r.codigoSeguimiento, tipo: 'CITA', titulo: `${r.profesional} · ${formatearHueco(r.inicio)}`, creadoEn: new Date().toISOString() });
-        contacto.trasEnviar();
+        const r = await api.reservarCita({ ...comun, huecoId: Number(huecoId), resumenTriaje: params.resumenTriaje || undefined });
         router.replace({ pathname: '/cita/confirmada', params: { modo: 'AGENDA', detalle: `${r.profesional} · ${formatearHueco(r.inicio)}` } });
       } else {
-        const r = await api.crearSolicitud({
-          ...contacto.envio, profesionalId, especialidadId: profesionalId ? undefined : especialidadId,
+        await api.crearSolicitud({
+          ...comun, profesionalId, especialidadId: profesionalId ? undefined : especialidadId,
           preferenciaDias: dias.trim() || undefined, preferenciaHorario: horario, modalidad,
-          resumenTriaje: params.resumenTriaje || undefined, prioridad: params.prioridad ? Number(params.prioridad) : undefined, ...pago,
+          resumenTriaje: params.resumenTriaje || undefined, prioridad: params.prioridad ? Number(params.prioridad) : undefined,
+          conversacionId: conversacion?.id,
         });
-        anadirPedido({ codigo: r.codigoSeguimiento, tipo: 'SOLICITUD', titulo, creadoEn: new Date().toISOString() });
-        contacto.trasEnviar();
         router.replace({ pathname: '/cita/confirmada', params: { modo: 'SOLICITUD', detalle: titulo } });
       }
     } catch (e) {
@@ -96,19 +95,16 @@ export default function NuevaCita() {
     }
   }
 
-  if (!config) return <Pantalla>{error ? <MensajeError error={error} /> : <Cargando />}</Pantalla>;
-  if (paraQuien === null) return <Pantalla><PreguntaParaQuien /></Pantalla>;
-
   if (revisando) {
     return (
       <Pantalla>
         <Revision
           filas={[
-            { etiqueta: t.revision.paciente, valor: paraQuien === 'OTRA_PERSONA' && paciente ? paciente.nombre : contacto.contacto.nombre.trim() },
+            { etiqueta: t.revision.paciente, valor: `${perfil.nombre} ${perfil.apellidos ?? ''}`.trim() },
             { etiqueta: prof ? t.revision.medico : t.revision.especialidad, valor: prof ? `${prof.nombre} · ${prof.especialidad}` : titulo },
             { etiqueta: t.revision.horario, valor: textoHorario },
-            { etiqueta: t.revision.pago, valor: textoPago(tipoPago, aseguradora, t) },
-            { etiqueta: t.revision.telefono, valor: contacto.telefonoLlamada },
+            { etiqueta: t.revision.pago, valor: textoPago(pago, nombreAseguradora, t) },
+            { etiqueta: t.revision.telefono, valor: titular.telefono ?? '' },
           ]}
           onEnviar={enviar} onCorregir={() => setRevisando(false)} enviando={enviando} error={error}
         />
@@ -156,15 +152,16 @@ export default function NuevaCita() {
       </Paso>
 
       <Paso numero={2} titulo={t.cita.pago}>
-        <FormularioPago tipo={tipoPago} aseguradora={aseguradora} onTipo={setTipoPago} onAseguradora={setAseguradora} />
+        <FormularioPago tipo={pago} aseguradora={nombreAseguradora} onTipo={setTipoPago} onAseguradora={setAseguradora} />
       </Paso>
 
-      <Paso numero={3} titulo={t.cita.contacto}>
-        <DatosContacto estado={contacto} />
-      </Paso>
-
+      <Aviso>{t.contacto.responsable(perfil.nombre, titular.nombre, titular.telefono ?? '')}</Aviso>
       <MensajeError error={error} />
-      <Boton titulo={t.comun.revisar} flecha onPress={aRevision} />
+      <Boton titulo={t.comun.revisar} flecha onPress={() => {
+        if (agenda && !huecoId) return setError(t.cita.errHueco);
+        setError(null);
+        setRevisando(true);
+      }} />
     </Pantalla>
   );
 }

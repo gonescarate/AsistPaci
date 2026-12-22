@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, type MensajeChat, type RespuestaChat } from '../../api/cliente';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
 import { Aviso, Boton, Icono, MensajeError, Texto } from '../../componentes/ui';
+import { useAuth } from '../../estado/auth';
 import { usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
 import { TEL_EMERGENCIAS } from '../../logica/hospital';
@@ -19,7 +20,8 @@ function iniciales(nombre: string): string {
 
 export default function Chat() {
   const { t } = usePreferencias();
-  const { contextoChat, paraQuien, paciente } = useSesion();
+  const { contextoChat, paraQuien, perfil, conversacion, setConversacion } = useSesion();
+  const { cuenta, alEntrar } = useAuth();
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [ultima, setUltima] = useState<RespuestaChat | null>(null);
   const [texto, setTexto] = useState('');
@@ -27,7 +29,7 @@ export default function Chat() {
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
-  const saludo = paraQuien === 'OTRA_PERSONA' && paciente ? t.chat.saludoOtra(paciente.nombre) : t.chat.saludo;
+  const saludo = paraQuien === 'OTRA_PERSONA' && perfil ? t.chat.saludoOtra(perfil.nombre) : t.chat.saludo;
   const listo = paraQuien !== null;
 
   async function enviar(contenido = texto) {
@@ -39,7 +41,13 @@ export default function Chat() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await api.chat(nuevos, contextoChat);
+      const r = await api.chat({
+        mensajes: nuevos, contexto: contextoChat, conversacionId: conversacion?.id, clave: conversacion?.clave, pacienteId: perfil?.id,
+      });
+      const clave = r.clave ?? conversacion?.clave;
+      setConversacion({ id: r.conversacionId, clave });
+      // Hecha sin cuenta: al entrar, la conversación pasa a "Mis conversaciones" y a la solicitud de cita.
+      if (!cuenta && r.clave) alEntrar(() => api.vincularConversacion(r.conversacionId, r.clave!).then(() => undefined));
       setMensajes([...nuevos, { rol: 'asistente', texto: r.mensaje }]);
       setUltima(r);
     } catch (e) {

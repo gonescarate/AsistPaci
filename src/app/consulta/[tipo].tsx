@@ -1,12 +1,14 @@
 // Consultas sin síntomas (MEMORIAL.md §5): chequeo, viajero internacional, segunda opinión y paciente internacional.
+// Hace falta sesión (los informes quedan en "Mis documentos").
 import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { api, type Documento, type TipoConsulta } from '../../api/cliente';
-import { DatosContacto, useContacto } from '../../componentes/DatosContacto';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
+import { RequiereSesion } from '../../componentes/RequiereSesion';
 import { Revision } from '../../componentes/Revision';
-import { Aviso, Boton, Campo, Icono, MensajeError, Pantalla, Paso, Selector, Texto } from '../../componentes/ui';
+import { Aviso, Boton, Campo, Cargando, Icono, MensajeError, Pantalla, Paso, Selector, Texto } from '../../componentes/ui';
+import { useAuth, useTitular } from '../../estado/auth';
 import { usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
 import { color, espacio, fuente } from '../../tema';
@@ -17,8 +19,10 @@ const DOCUMENTOS: Record<TipoConsulta, 'no' | 'opcional' | 'obligatorio'> = {
 };
 
 export default function Consulta() {
-  const { t, anadirPedido } = usePreferencias();
-  const { paraQuien, paciente } = useSesion();
+  const { t } = usePreferencias();
+  const { cuenta, cargando } = useAuth();
+  const titular = useTitular();
+  const { perfil } = useSesion();
   const { tipo: tipoParam } = useLocalSearchParams<{ tipo: TipoConsulta }>();
   const tipo: TipoConsulta = tipoParam in DOCUMENTOS ? tipoParam : 'CHEQUEO';
   const textos = t.consulta[tipo];
@@ -29,11 +33,15 @@ export default function Consulta() {
   const [fechaViaje, setFechaViaje] = useState('');
   const [idioma, setIdioma] = useState<'es' | 'en' | null>(null);
   const [docs, setDocs] = useState<Documento[]>([]);
-  const contacto = useContacto();
   const [revisando, setRevisando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviada, setEnviada] = useState<string | null>(null);
+  const cabecera = <Stack.Screen options={{ title: textos.titulo }} />;
+
+  if (cargando) return <Pantalla>{cabecera}<Cargando /></Pantalla>;
+  if (!cuenta) return <Pantalla>{cabecera}<RequiereSesion /></Pantalla>;
+  if (!titular || !perfil) return <Pantalla>{cabecera}<PreguntaParaQuien /></Pantalla>;
 
   async function anadirDocumento() {
     try {
@@ -48,12 +56,10 @@ export default function Consulta() {
     setEnviando(true);
     try {
       const r = await api.crearConsulta({
-        tipo, ...contacto.envio, motivo: motivo.trim() || undefined, pais: pais.trim() || undefined,
+        tipo, pacienteId: perfil!.id, motivo: motivo.trim() || undefined, pais: pais.trim() || undefined,
         destinoViaje: destino.trim() || undefined, fechaViaje: fechaViaje.trim() || undefined,
         idiomaInformes: idioma ?? undefined, documentos: docs, aceptaPrivacidad: true,
       });
-      anadirPedido({ codigo: r.codigoSeguimiento, tipo: `CONSULTA_${tipo}`, titulo: textos.titulo, creadoEn: new Date().toISOString() });
-      contacto.trasEnviar();
       setEnviada(r.equipoDestino);
     } catch (e) {
       setError((e as Error).message);
@@ -62,20 +68,18 @@ export default function Consulta() {
     }
   }
 
-  const cabecera = <Stack.Screen options={{ title: textos.titulo }} />;
+  const irA = (ruta: string) => { router.dismissAll(); router.navigate(ruta as Href); };
 
   if (enviada) {
     return (
       <Pantalla>
         {cabecera}
         <Aviso tipo="ok">{t.consulta.recibida(enviada)}</Aviso>
-        <Boton titulo={t.hecho.verMisCitas} icono="list" onPress={() => { router.dismissAll(); router.navigate('/(tabs)/mis-citas' as Href); }} />
-        <Boton titulo={t.comun.volverInicio} variante="secundario" onPress={() => { router.dismissAll(); router.navigate('/(tabs)/index'); }} />
+        <Boton titulo={t.cuenta.pedidos} icono="list" onPress={() => irA('/cuenta/pedidos')} />
+        <Boton titulo={t.comun.volverInicio} variante="secundario" onPress={() => irA('/(tabs)')} />
       </Pantalla>
     );
   }
-
-  if (paraQuien === null) return <Pantalla>{cabecera}<PreguntaParaQuien /></Pantalla>;
 
   if (revisando) {
     return (
@@ -83,12 +87,12 @@ export default function Consulta() {
         {cabecera}
         <Revision
           filas={[
-            { etiqueta: t.revision.paciente, valor: paraQuien === 'OTRA_PERSONA' && paciente ? paciente.nombre : contacto.contacto.nombre.trim() },
+            { etiqueta: t.revision.paciente, valor: `${perfil.nombre} ${perfil.apellidos ?? ''}`.trim() },
             { etiqueta: t.revision.motivo, valor: [textos.titulo, motivo.trim()].filter(Boolean).join(' · ') },
             { etiqueta: t.revision.destino, valor: [destino.trim(), fechaViaje.trim()].filter(Boolean).join(' · ') },
             { etiqueta: t.revision.pais, valor: pais.trim() },
             { etiqueta: t.revision.documentos, valor: docs.map((d) => d.nombre).join(', ') },
-            { etiqueta: t.revision.telefono, valor: contacto.telefonoLlamada },
+            { etiqueta: t.revision.telefono, valor: titular.telefono ?? '' },
           ]}
           onEnviar={enviar} onCorregir={() => setRevisando(false)} enviando={enviando} error={error}
         />
@@ -101,7 +105,6 @@ export default function Consulta() {
     if (tipo === 'SEGUNDA_OPINION' && docs.length === 0) return setError(`${t.consulta.anadir}.`);
     if (tipo === 'INTERNACIONAL' && !pais.trim()) return setError(t.consulta.pais);
     if (docs.length > 0 && !idioma && documentos !== 'no') return setError(t.consulta.idiomaInformes);
-    if (!contacto.valido) return setError(t.comun.datosInvalidos);
     setRevisando(true);
   }
 
@@ -131,16 +134,14 @@ export default function Consulta() {
               <Icono nombre="document-attach" tam={24} />
               <Texto variante="cuerpo" estilo={{ flex: 1 }} lineas={1}>{d.nombre}</Texto>
               <Text style={{ color: color.peligro, fontFamily: fuente.sansMedia, fontSize: 16, padding: 6 }}
-                onPress={() => setDocs(docs.filter((_, j) => j !== i))}>{t.consulta.quitar}</Text>
+                onPress={() => setDocs(docs.filter((_, j) => j !== i))} accessibilityRole="button">{t.consulta.quitar}</Text>
             </View>
           ))}
           <Boton titulo={t.consulta.anadir} icono="attach" variante="secundario" onPress={anadirDocumento} />
         </Paso>
       ) : null}
 
-      <Paso numero={n++} titulo={t.consulta.contactar}>
-        <DatosContacto estado={contacto} />
-      </Paso>
+      <Aviso>{t.contacto.responsable(perfil.nombre, titular.nombre, titular.telefono ?? '')}</Aviso>
       <MensajeError error={error} />
       <Boton titulo={t.comun.revisar} flecha onPress={aRevision} />
     </Pantalla>

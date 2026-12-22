@@ -2,9 +2,9 @@
 
 const es = {
   idioma: { es: 'Español', en: 'English' },
-  pestanas: { inicio: 'Inicio', consultar: 'Consultar', pedirCita: 'Pedir cita', misCitas: 'Mis citas', urgencias: 'Urgencias' },
+  pestanas: { inicio: 'Inicio', consultar: 'Consultar', pedirCita: 'Pedir cita', misCitas: 'Mi cuenta', urgencias: 'Urgencias' },
   titulos: {
-    consultar: 'Contar qué me pasa', pedirCita: 'Pedir cita', misCitas: 'Mis citas', urgencias: 'Urgencias', ayuda: 'Cómo funciona',
+    consultar: 'Contar qué me pasa', pedirCita: 'Pedir cita', misCitas: 'Mi cuenta', urgencias: 'Urgencias', ayuda: 'Cómo funciona',
     paraOtra: 'Para otra persona', especialidad: 'Especialidad', nuevaCita: 'Pedir cita', hecho: 'Hecho', consulta: 'Consulta', leLlamamos: 'Que me llamen',
   },
   comun: {
@@ -143,18 +143,69 @@ const es = {
     ],
     pestanas: [
       'Vuelves a la pantalla principal.', 'Cuentas lo que te pasa.', 'Buscas un médico o una especialidad.',
-      'Ves cómo va lo que has pedido.', 'Teléfono, dirección y cómo llegar.',
+      'Tus datos, tus citas y tus documentos.', 'Teléfono, dirección y cómo llegar.',
     ],
   },
+  entrar: {
+    titulo: 'Entra en tu cuenta', intro: 'Te enviamos un código de 6 cifras a tu email. No necesitas contraseña.',
+    email: 'Tu email', enviar: 'Enviarme el código', codigoTitulo: 'Escribe el código',
+    codigoIntro: (e: string) => `Lo hemos enviado a ${e}. Si no lo ves, mira en «Correo no deseado».`,
+    codigo: 'Código de 6 cifras', entrar: 'Entrar', reenviar: 'Enviar otro código', cambiarEmail: 'Usar otro email',
+    paraPedir: 'Para pedir cita entra con tu email. Así guardamos tu solicitud, puedes ver cómo va y te avisamos.',
+    boton: 'Entrar con mi email', errEmail: 'Escribe un email válido.', errCodigo: 'El código tiene 6 cifras.',
+  },
+  cuenta: {
+    titulo: 'Mi cuenta', sinSesion: 'Entra con tu email para ver tus citas, tus conversaciones y tus documentos.',
+    hola: (n: string) => `Hola, ${n}`, datos: 'Mis datos', datosDetalle: 'Nombre, teléfono, alergias…',
+    familiares: 'Mis familiares', familiaresDetalle: 'Hijos o personas a tu cargo', pedidos: 'Mis citas y solicitudes',
+    pedidosDetalle: 'Cómo va lo que has pedido', conversaciones: 'Mis conversaciones', conversacionesDetalle: 'Lo que hablaste con el asistente',
+    documentos: 'Mis documentos', documentosDetalle: 'Informes que has enviado', informacion: 'Información de mi médico',
+    informacionDetalle: 'Lo que tu médico ha publicado para ti', avisos: 'Avisos', privacidad: 'Privacidad y mis datos',
+    privacidadDetalle: 'Permisos, descargar o eliminar', salir: 'Cerrar sesión', salirTodo: 'Cerrar sesión en todos los dispositivos',
+    dispositivo: 'Pedido desde este dispositivo', completar: 'Completa tus datos para poder pedir cita.', nuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
+  },
+  perfil: {
+    titulo: 'Mis datos', intro: 'Los usamos para gestionar tus citas. El DNI y el teléfono se guardan cifrados.',
+    nombre: 'Nombre', apellidos: 'Apellidos', fecha: 'Fecha de nacimiento', sexo: 'Sexo', mujer: 'Mujer', hombre: 'Hombre', otro: 'Otro',
+    noIndica: 'Prefiero no decirlo', telefono: 'Teléfono', idioma: 'Idioma', documento: 'Documento de identidad (opcional)',
+    numero: 'Número', historia: 'Nº de historia del hospital (opcional)', alergias: 'Alergias (opcional)', medicacion: 'Medicación habitual (opcional)',
+    salud: 'Salud', identidad: 'Identidad', contacto: 'Contacto', pago: 'Forma de pago habitual', guardar: 'Guardar', guardado: 'Guardado.',
+    aceptoPrivacidad: 'Acepto la política de privacidad del hospital.',
+    aceptoSalud: 'Acepto que el hospital trate mis datos de salud para gestionar mis consultas y citas.',
+    aceptoIA: 'Opcional: acepto que mis conversaciones, sin mis datos personales, se usen para mejorar el asistente.',
+    errConsent: 'Para continuar, acepta la privacidad y el tratamiento de tus datos de salud.',
+  },
+  familiares: {
+    titulo: 'Mis familiares', intro: 'Añade a tus hijos o a las personas a tu cargo para pedir citas por ellos.',
+    anadir: 'Añadir familiar', vacio: 'Aún no has añadido a nadie.', quitar: 'Quitar de mi cuenta', quitarConfirmar: 'Pulsa otra vez para quitarlo',
+    nuevo: 'Nuevo familiar', editar: 'Editar familiar', relacion: 'Tu relación con esta persona',
+  },
+  elegir: {
+    pregunta: '¿Para quién es la consulta?', yo: 'Para mí', anadir: 'Para otra persona',
+    anadirDetalle: 'Añade a tu hijo o hija o a un familiar a tu cargo',
+  },
+  pedidos: { titulo: 'Mis citas y solicitudes', vacio: 'Aún no has pedido nada.', para: (n: string) => `Para ${n}` },
+  conversaciones: { titulo: 'Mis conversaciones', vacio: 'Aún no has hablado con el asistente.', sugerida: (e: string) => `Especialidad sugerida: ${e}`, tu: 'Tú', asistente: 'Asistente' },
+  documentos: { titulo: 'Mis documentos', vacio: 'Aún no has enviado documentos.', descargar: 'Descargar' },
+  avisos: { titulo: 'Avisos', vacio: 'No tienes avisos.' },
+  privacidad: {
+    titulo: 'Privacidad y mis datos', consentimientos: 'Lo que has aceptado', necesario: 'Necesario para pedir citas', opcional: 'Opcional',
+    retirar: 'Retirar', aceptar: 'Aceptar', descargar: 'Descargar todos mis datos', descargarDetalle: 'Un archivo con toda tu información',
+    eliminar: 'Eliminar mi cuenta',
+    eliminarDetalle: 'Borramos tu cuenta, tus conversaciones y tus documentos. El hospital conserva, sin tu nombre, el registro de las citas que tuviste.',
+    eliminarConfirmar: 'Sí, eliminar mi cuenta para siempre', cancelar: 'No, volver', eliminada: 'Tu cuenta se ha eliminado.',
+    privacidad: 'Política de privacidad', datosSalud: 'Tratamiento de mis datos de salud', mejoraIA: 'Mejorar el asistente con conversaciones anónimas',
+  },
+  anonimo: { intro: 'Para orientarte bien solo necesitamos su fecha de nacimiento.', continuar: 'Continuar' },
 };
 
 export type Textos = typeof es;
 
 const en: Textos = {
   idioma: { es: 'Español', en: 'English' },
-  pestanas: { inicio: 'Home', consultar: 'Ask', pedirCita: 'Book', misCitas: 'My requests', urgencias: 'Emergency' },
+  pestanas: { inicio: 'Home', consultar: 'Ask', pedirCita: 'Book', misCitas: 'My account', urgencias: 'Emergency' },
   titulos: {
-    consultar: 'Tell us what is wrong', pedirCita: 'Book an appointment', misCitas: 'My requests', urgencias: 'Emergency', ayuda: 'How it works',
+    consultar: 'Tell us what is wrong', pedirCita: 'Book an appointment', misCitas: 'My account', urgencias: 'Emergency', ayuda: 'How it works',
     paraOtra: 'For someone else', especialidad: 'Specialty', nuevaCita: 'Book an appointment', hecho: 'Done', consulta: 'Request', leLlamamos: 'Call me back',
   },
   comun: {
@@ -292,9 +343,59 @@ const en: Textos = {
       { t: 'Follow it', d: 'In “My requests” you can see whether we have called you or your appointment is confirmed.' },
     ],
     pestanas: [
-      'Back to the main screen.', 'Tell us what is wrong.', 'Find a doctor or specialty.', 'See how your requests are going.', 'Phone, address and directions.',
+      'Back to the main screen.', 'Tell us what is wrong.', 'Find a doctor or specialty.', 'Your details, appointments and documents.', 'Phone, address and directions.',
     ],
   },
+  entrar: {
+    titulo: 'Sign in to your account', intro: 'We will email you a 6-digit code. No password needed.',
+    email: 'Your email', enviar: 'Send me the code', codigoTitulo: 'Enter the code',
+    codigoIntro: (e: string) => `We sent it to ${e}. If you cannot see it, check your spam folder.`,
+    codigo: '6-digit code', entrar: 'Sign in', reenviar: 'Send another code', cambiarEmail: 'Use another email',
+    paraPedir: 'To book, sign in with your email. This way we save your request, you can follow it and we can notify you.',
+    boton: 'Sign in with my email', errEmail: 'Please enter a valid email.', errCodigo: 'The code has 6 digits.',
+  },
+  cuenta: {
+    titulo: 'My account', sinSesion: 'Sign in with your email to see your appointments, conversations and documents.',
+    hola: (n: string) => `Hello, ${n}`, datos: 'My details', datosDetalle: 'Name, phone, allergies…',
+    familiares: 'My family', familiaresDetalle: 'Children or people in your care', pedidos: 'My appointments and requests',
+    pedidosDetalle: 'How your requests are going', conversaciones: 'My conversations', conversacionesDetalle: 'What you discussed with the assistant',
+    documentos: 'My documents', documentosDetalle: 'Reports you have sent', informacion: 'Information from my doctor',
+    informacionDetalle: 'What your doctor has posted for you', avisos: 'Notifications', privacidad: 'Privacy and my data',
+    privacidadDetalle: 'Permissions, download or delete', salir: 'Sign out', salirTodo: 'Sign out on all devices',
+    dispositivo: 'Requested from this device', completar: 'Complete your details to book appointments.', nuevos: (n: number) => `${n} new`,
+  },
+  perfil: {
+    titulo: 'My details', intro: 'We use them to manage your appointments. Your ID and phone are stored encrypted.',
+    nombre: 'First name', apellidos: 'Surname', fecha: 'Date of birth', sexo: 'Sex', mujer: 'Female', hombre: 'Male', otro: 'Other',
+    noIndica: 'Prefer not to say', telefono: 'Phone', idioma: 'Language', documento: 'ID document (optional)',
+    numero: 'Number', historia: 'Hospital record number (optional)', alergias: 'Allergies (optional)', medicacion: 'Regular medication (optional)',
+    salud: 'Health', identidad: 'Identity', contacto: 'Contact', pago: 'Usual payment method', guardar: 'Save', guardado: 'Saved.',
+    aceptoPrivacidad: 'I accept the hospital privacy policy.',
+    aceptoSalud: 'I accept that the hospital processes my health data to manage my consultations and appointments.',
+    aceptoIA: 'Optional: I accept that my conversations, without my personal data, are used to improve the assistant.',
+    errConsent: 'To continue, please accept the privacy policy and the processing of your health data.',
+  },
+  familiares: {
+    titulo: 'My family', intro: 'Add your children or people in your care to book appointments for them.',
+    anadir: 'Add family member', vacio: 'You have not added anyone yet.', quitar: 'Remove from my account', quitarConfirmar: 'Tap again to remove',
+    nuevo: 'New family member', editar: 'Edit family member', relacion: 'Your relationship to this person',
+  },
+  elegir: {
+    pregunta: 'Who is this for?', yo: 'For me', anadir: 'For someone else', anadirDetalle: 'Add your child or a relative in your care',
+  },
+  pedidos: { titulo: 'My appointments and requests', vacio: 'You have not requested anything yet.', para: (n: string) => `For ${n}` },
+  conversaciones: { titulo: 'My conversations', vacio: 'You have not talked to the assistant yet.', sugerida: (e: string) => `Suggested specialty: ${e}`, tu: 'You', asistente: 'Assistant' },
+  documentos: { titulo: 'My documents', vacio: 'You have not sent any documents yet.', descargar: 'Download' },
+  avisos: { titulo: 'Notifications', vacio: 'You have no notifications.' },
+  privacidad: {
+    titulo: 'Privacy and my data', consentimientos: 'What you have accepted', necesario: 'Needed to book appointments', opcional: 'Optional',
+    retirar: 'Withdraw', aceptar: 'Accept', descargar: 'Download all my data', descargarDetalle: 'A file with all your information',
+    eliminar: 'Delete my account',
+    eliminarDetalle: 'We delete your account, conversations and documents. The hospital keeps, without your name, the record of appointments you had.',
+    eliminarConfirmar: 'Yes, delete my account forever', cancelar: 'No, go back', eliminada: 'Your account has been deleted.',
+    privacidad: 'Privacy policy', datosSalud: 'Processing of my health data', mejoraIA: 'Improve the assistant with anonymous conversations',
+  },
+  anonimo: { intro: 'To guide you properly we only need their date of birth.', continuar: 'Continue' },
 };
 
 export const TEXTOS = { es, en };
