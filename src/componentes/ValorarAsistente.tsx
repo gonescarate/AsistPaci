@@ -22,7 +22,7 @@ export function ValorarAsistente({ conversacionId, clave }: { conversacionId: nu
       <View style={estilos.estrellas} accessibilityRole="radiogroup" accessibilityLabel={t.valorar.pregunta}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Pressable key={n} onPress={() => valorar(n)} accessibilityRole="radio" accessibilityLabel={t.valorar.estrella(n)}
-            accessibilityState={{ checked: puntuacion === n }} hitSlop={6} style={estilos.estrella}>
+            accessibilityState={{ checked: puntuacion === n }} aria-checked={puntuacion === n} hitSlop={6} style={estilos.estrella}>
             <Icono nombre={n <= puntuacion ? 'star' : 'star-outline'} tam={34} colorIcono={color.aviso} />
           </Pressable>
         ))}

@@ -263,3 +263,31 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 
 **Pendiente / preguntar al hospital**
 - ¿Qué indicadores quiere ver dirección cada semana? ¿Envío automático del informe por email?
+
+## Bloque 10 — Pruebas de extremo a extremo y demo (22/12/2026)
+
+**Hecho**
+- **Playwright** (`npm run e2e`): arranca una API de pruebas con base de datos nueva (reloj fijado al lunes 11/01/2027 07:00,
+  asistente básico, emails en memoria) y la web exportada apuntando a ella. 6 pruebas en orden, todas en verde:
+  1. el paciente habla con el asistente (preguntas de la plantilla), elige médico, se registra con el código de `/dev/emails`,
+     completa sus datos y envía la solicitud;
+  2. el gestor la marca como contactada y confirma eligiendo un hueco;
+  3. el paciente ve la cita en "Mis citas" y ha recibido el email "Tu cita está confirmada";
+  4. el médico la ve en "Hoy", abre la ficha, aprueba la hipótesis y la envía; el paciente la ve en "Información de mi médico";
+  5. otro médico abre esa ficha → "Solo puedes ver a tus pacientes" (403);
+  6. "Hablar con una persona" a mitad del chat: la solicitud lleva lo ya contado y el gestor lo ve en la bandeja.
+- **`npm run demo`**: personal de prueba (ADMIN, gestora y dos médicos, misma contraseña de demo), 4 pacientes ficticios
+  con cuenta (uno con un hijo), conversaciones, solicitudes, 3 citas esta semana (una hoy si hay hueco), una solicitud
+  pendiente e hipótesis por revisar. Todo marcado SIMULADO; se puede ejecutar varias veces; no funciona en producción.
+  Imprime los accesos.
+- **GitHub Actions** (`.github/workflows/ci.yml`): tests, typecheck, lint y E2E (Chromium) en cada push. Solo el archivo.
+- Accesibilidad en web: las casillas y opciones ahora anuncian si están marcadas (`aria-checked`) y los botones si están
+  desactivados (lo encontró la prueba E2E).
+- Tests: 285 unitarios/integración + 6 E2E en verde.
+
+**Decisiones**
+- En Windows las E2E usan Edge (ya instalado); en CI, el Chromium de Playwright.
+- Las E2E usan su propia base de datos temporal: no tocan la de desarrollo.
+
+**Pendiente / preguntar al hospital**
+- Nada nuevo.

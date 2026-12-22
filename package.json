@@ -27,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "~19.3.0",
@@ -48,7 +49,9 @@
     "evals": "tsx --env-file-if-exists=.env server/evals/ejecutar.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "crear-admin": "tsx --env-file-if-exists=.env server/scripts/crear-admin.ts"
+    "crear-admin": "tsx --env-file-if-exists=.env server/scripts/crear-admin.ts",
+    "demo": "tsx --env-file-if-exists=.env server/scripts/demo.ts",
+    "e2e": "playwright test"
   },
   "private": true
 }

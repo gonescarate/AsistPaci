@@ -43,3 +43,8 @@ yarn-error.*
 # secretos y datos locales del servidor
 .env
 server/datos/
+
+# Pruebas E2E (bloque 10)
+dist-e2e/
+test-results/
+playwright-report/

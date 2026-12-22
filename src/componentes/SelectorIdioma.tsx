@@ -10,7 +10,7 @@ export function SelectorIdioma() {
     <View style={estilos.caja}>
       {(['es', 'en'] as Idioma[]).map((i) => (
         <Pressable key={i} onPress={() => cambiarIdioma(i)} style={[estilos.opcion, idioma === i && estilos.activa]}
-          accessibilityRole="radio" accessibilityState={{ selected: idioma === i }} accessibilityLabel={t.idioma[i]}>
+          accessibilityRole="radio" accessibilityState={{ selected: idioma === i }} aria-checked={idioma === i} accessibilityLabel={t.idioma[i]}>
           <Text style={[estilos.texto, idioma === i && { color: color.blanco }]}>{i.toUpperCase()}</Text>
         </Pressable>
       ))}

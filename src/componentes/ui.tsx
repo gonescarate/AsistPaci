@@ -98,6 +98,8 @@ export function Boton({ titulo, onPress, variante = 'primario', deshabilitado, c
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(deshabilitado || cargando), busy: Boolean(cargando) }}
+      aria-disabled={Boolean(deshabilitado || cargando)}
+      aria-busy={Boolean(cargando)}
       onPress={onPress}
       disabled={deshabilitado || cargando}
       style={({ pressed, hovered, focused }: { pressed: boolean; hovered?: boolean; focused?: boolean }) => [
@@ -210,7 +212,7 @@ export function Selector<T extends string>({ etiqueta, opciones, valor, onCambio
         {opciones.map((o) => {
           const activo = o.valor === valor;
           return (
-            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ selected: activo, checked: activo }} onPress={() => onCambio(o.valor)}
+            <Pressable key={o.valor} accessibilityRole="radio" accessibilityState={{ selected: activo, checked: activo }} aria-checked={activo} onPress={() => onCambio(o.valor)}
               style={({ focused }: { pressed: boolean; focused?: boolean }) => [estilos.opcion, activo && estilos.opcionActiva, focused && FOCO]}>
               <Text style={[escalar(estilos.opcionTexto, k), activo && { color: color.blanco }]}>{o.etiqueta}</Text>
             </Pressable>
@@ -224,7 +226,7 @@ export function Selector<T extends string>({ etiqueta, opciones, valor, onCambio
 // Casilla de verificación grande y fácil de pulsar.
 export function Casilla({ marcada, onCambio, texto }: { marcada: boolean; onCambio: (v: boolean) => void; texto: string }) {
   return (
-    <Pressable onPress={() => onCambio(!marcada)} style={({ focused }: { pressed: boolean; focused?: boolean }) => [estilos.casilla, focused && FOCO]} accessibilityRole="checkbox" accessibilityState={{ checked: marcada }}>
+    <Pressable onPress={() => onCambio(!marcada)} style={({ focused }: { pressed: boolean; focused?: boolean }) => [estilos.casilla, focused && FOCO]} accessibilityRole="checkbox" accessibilityLabel={texto} accessibilityState={{ checked: marcada }} aria-checked={marcada}>
       <View style={[estilos.caja, marcada && { backgroundColor: color.granate, borderColor: color.granate }]}>
         {marcada ? <Icono nombre="checkmark" tam={22} colorIcono={color.blanco} /> : null}
       </View>

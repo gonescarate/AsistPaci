@@ -14,6 +14,9 @@ Los datos reales del hospital están en [memorial-datos.json](memorial-datos.jso
 | Comando | Para qué |
 |---|---|
 | `npm test` | Todos los tests (migraciones, seed, reglas, API, integraciones, escenarios) |
+| `npm run e2e` | Pruebas de extremo a extremo en la web con Playwright (API de pruebas y web exportada) |
+| `npm run demo` | Datos de demostración ficticios (personal, pacientes, citas) e imprime los accesos |
+| `npm run crear-admin -- --email … --nombre "…"` | Crear el primer administrador (le llega un enlace para su contraseña) |
 | `npm run typecheck` / `npm run lint` | Comprobación de tipos y lint |
 | `npm run migrar` / `npm run seed` | Aplicar migraciones / cargar datos a mano |
 | `npm run evals` | Escenarios de derivación con Claude de verdad (gasta créditos de la API) |
@@ -29,5 +32,7 @@ Los datos reales del hospital están en [memorial-datos.json](memorial-datos.jso
 
 ## Personal (pruebas)
 
-Bandeja de gestores y panel ADMIN: desde "Acceso del personal", con los tokens `TOKEN_GESTOR_DEMO` / `TOKEN_ADMIN_DEMO` del `.env`
-(por defecto `gestor-demo` / `admin-demo`; cámbialos).
+- Zona del personal: `/staff` (gestores y ADMIN). App del médico: `/medico`. Entran con email, contraseña y un código por email.
+- Para enseñar la app: `npm run demo` crea personal y pacientes ficticios e imprime los accesos (contraseña de demo común).
+  Los códigos se ven en la consola del servidor o en `/dev/emails?para=EMAIL` (solo fuera de producción).
+- GitHub Actions (`.github/workflows/ci.yml`) pasa tests, typecheck, lint y E2E en cada push.
