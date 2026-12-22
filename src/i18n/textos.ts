@@ -55,7 +55,7 @@ const es = {
     placeholder: 'Escribe: rodilla, piel, García…', borrar: 'Borrar búsqueda',
     nada: (q: string) => `No encontramos nada con «${q}». Prueba con otra palabra o cuéntaselo al asistente.`,
     especialidades: 'Especialidades', profesionales: 'Médicos', centros: 'Nuestros centros',
-    nProf: (n: number) => (n === 1 ? '1 médico' : `${n} médicos`), soloEspecialista: 'Lo solicita tu especialista',
+    nProf: (n: number) => (n === 1 ? '1 médico' : `${n} médicos`), soloEspecialista: 'Lo solicita tu especialista', fueraPiloto: 'En esta fase, por teléfono o «Le llamamos»',
   },
   especialidad: {
     noReservable: 'Este servicio no se pide como cita desde la app: lo solicita tu especialista, o es una urgencia.',
@@ -280,7 +280,7 @@ const en: Textos = {
     placeholder: 'Type: knee, skin, García…', borrar: 'Clear search',
     nada: (q: string) => `Nothing found for “${q}”. Try another word or tell the assistant.`,
     especialidades: 'Specialties', profesionales: 'Doctors', centros: 'Our centres',
-    nProf: (n: number) => (n === 1 ? '1 doctor' : `${n} doctors`), soloEspecialista: 'Requested by your specialist',
+    nProf: (n: number) => (n === 1 ? '1 doctor' : `${n} doctors`), soloEspecialista: 'Requested by your specialist', fueraPiloto: 'For now, by phone or «Call me back»',
   },
   especialidad: {
     noReservable: 'This service cannot be booked from the app: your specialist requests it, or it is an emergency.',

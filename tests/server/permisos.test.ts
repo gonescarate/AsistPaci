@@ -45,6 +45,11 @@ export const MATRIZ: { metodo: string; ruta: string; roles: Rol[]; cuerpo?: unkn
   { metodo: 'PUT', ruta: '/api/admin/plantillas/999999', roles: ['ADMIN'], cuerpo: { validada: false } },
   // Bloque 7 — registro de accesos.
   { metodo: 'GET', ruta: '/api/admin/registro', roles: ['ADMIN'] },
+  // Bloque 8 — piloto.
+  { metodo: 'GET', ruta: '/api/admin/piloto', roles: ['ADMIN'] },
+  { metodo: 'PATCH', ruta: '/api/admin/piloto/centers/999999', roles: ['ADMIN'], cuerpo: { enPiloto: true } },
+  { metodo: 'PATCH', ruta: '/api/admin/piloto/especialidades/999999', roles: ['ADMIN'], cuerpo: { enPiloto: null } },
+  { metodo: 'PATCH', ruta: '/api/admin/piloto/profesionales/999999', roles: ['ADMIN'], cuerpo: { enPiloto: false } },
 ];
 
 describe('Permisos por rol en los endpoints del personal', () => {

@@ -1,5 +1,6 @@
 // Rutas públicas: datos del hospital, centros, especialidades y profesionales (MEMORIAL.md §1, §2).
 import { HOSPITAL } from '../../../src/logica/hospital';
+import { especialidadesEnPiloto, pilotoActivo } from '../../servicios/piloto';
 import type { Enrutador } from '../enrutador';
 import { ErrorHttp } from '../http';
 import type { Servicios } from '../servicios';
@@ -21,10 +22,12 @@ export function rutasPublicas(r: Enrutador, srv: Servicios) {
             telefonoNota: h.telefono_nota, urgencias: h.urgencias, emergencias: h.emergencias }
         : HOSPITAL,
       myCare: enlacesMyCare(srv),
+      piloto: pilotoActivo(db),
     };
   });
 
   r.ruta('GET', '/api/centros', 'publico', () => {
+    const piloto = especialidadesEnPiloto(db);
     const filas = db
       .prepare(
         `SELECT c.id AS centerId, c.nombre AS center, e.id, e.nombre, e.acceso_desde_app AS acceso,
@@ -37,6 +40,7 @@ export function rutasPublicas(r: Enrutador, srv: Servicios) {
       if (!centros.has(f.centerId)) centros.set(f.centerId, { id: f.centerId, nombre: f.center, especialidades: [] });
       centros.get(f.centerId)!.especialidades.push({
         id: f.id, nombre: f.nombre, acceso: f.acceso, profesionales: f.profesionales, reservable: f.acceso !== 'NO_RECOMENDABLE',
+        enPiloto: piloto ? piloto.has(f.id) : true,
       });
     }
     return [...centros.values()];

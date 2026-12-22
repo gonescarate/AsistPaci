@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import datosMemorial from '../../memorial-datos.json';
 import plantillasResumen from './plantillas-resumen.json';
 import { UNIDAD_MEMORIA } from '../../src/logica/subespecialidades';
+import { sembrarPiloto } from '../servicios/piloto';
 import type { BD } from './conexion';
 
 export type DatosMemorial = typeof datosMemorial;
@@ -94,6 +95,8 @@ export function sembrarDatosReales(db: BD, datos: DatosMemorial = datosMemorial)
     db.exec('ROLLBACK');
     throw e;
   }
+  // Bloque 8: configuración de ejemplo del piloto (una sola vez; empieza desactivado).
+  sembrarPiloto(db);
 }
 
 const PACIENTES_FICTICIOS = [

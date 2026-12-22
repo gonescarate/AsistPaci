@@ -7,13 +7,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api, type MensajeChat, type RespuestaChat } from '../../api/cliente';
 import { BotonDictar } from '../../componentes/BotonDictar';
-import { BotonPersona } from '../../componentes/BotonPersona';
+import { BotonPersona, irAHablarConPersona } from '../../componentes/BotonPersona';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
 import { Aviso, Boton, escalar, Icono, MensajeError, Texto } from '../../componentes/ui';
 import { useAuth } from '../../estado/auth';
 import { useEscala, usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
-import { TEL_EMERGENCIAS } from '../../logica/hospital';
+import { TEL_EMERGENCIAS, TEL_HOSPITAL } from '../../logica/hospital';
 import { ANCHO, color, espacio, fuente, radio } from '../../tema';
 
 function iniciales(nombre: string): string {
@@ -111,6 +111,13 @@ export default function Chat() {
                       <Boton titulo={t.chat.llamar112} icono="call" variante="peligro" onPress={() => Linking.openURL(TEL_EMERGENCIAS)} />
                     ) : null}
                     <Boton titulo={t.chat.irUrgencias} variante="secundario" flecha onPress={() => router.push('/urgencias')} />
+                  </View>
+                ) : null}
+
+                {ultima?.fueraDePiloto ? (
+                  <View style={{ marginTop: espacio.s }}>
+                    <Boton titulo={t.persona.boton} icono="headset" onPress={() => irAHablarConPersona(true)} />
+                    <Boton titulo={t.persona.llamarAhora} icono="call" variante="secundario" onPress={() => Linking.openURL(TEL_HOSPITAL)} />
                   </View>
                 ) : null}
 

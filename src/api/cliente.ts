@@ -57,9 +57,10 @@ export interface Config {
   modoReserva: ModoReserva;
   hospital: { nombreApp: string; lema: string; direccion: string; telefono: string; telefonoNota: string; urgencias: string; emergencias: string };
   myCare: { web: string; android: string };
+  piloto?: boolean;
 }
 
-export interface EspecialidadResumen { id: number; nombre: string; acceso: string; profesionales: number; reservable: boolean }
+export interface EspecialidadResumen { id: number; nombre: string; acceso: string; profesionales: number; reservable: boolean; enPiloto?: boolean }
 export interface Centro { id: number; nombre: string; especialidades: EspecialidadResumen[] }
 export interface ProfesionalResumen { id: number; nombre: string; subespecialidad: string | null }
 export interface Especialidad {
@@ -81,6 +82,7 @@ export interface RespuestaChat {
     prioridad: number; resumenTriaje: string; ajuste: string | null;
   } | null;
   contenido: { titulo: string; url: string } | null;
+  fueraDePiloto?: string | null;
   conversacionId: number;
   clave?: string;
 }
@@ -181,6 +183,13 @@ export interface PlantillaResumen {
 export interface Cuestionario {
   citaId: number; inicio: string; especialidad: string; paciente: string; preguntas: { clave: string; texto: string }[];
   respuestas: Record<string, string> | null; completadoEn: string | null; editable: boolean;
+}
+// Piloto (bloque 8). enPiloto null = "como su Center / su especialidad".
+export interface EstadoPiloto {
+  activo: boolean;
+  centers: { id: number; nombre: string; enPiloto: boolean }[];
+  especialidades: { id: number; nombre: string; centerId: number; enPiloto: boolean | null; participa: boolean }[];
+  profesionales: { id: number; nombre: string; especialidadId: number; enPiloto: boolean | null; participa: boolean }[];
 }
 // Registro de accesos (bloque 7).
 export interface FilaRegistro {
@@ -289,6 +298,10 @@ export const api = {
     llamar<{ respondidas: number }>('PUT', `/api/cuenta/citas/${citaId}/cuestionario`, { respuestas }),
   registro: (token: string, filtros: Record<string, string>) =>
     llamar<FilaRegistro[]>('GET', `/api/admin/registro?${new URLSearchParams(filtros).toString()}`, undefined, token),
+  piloto: (token: string) => llamar<EstadoPiloto>('GET', '/api/admin/piloto', undefined, token),
+  activarPiloto: (token: string, activo: boolean) => llamar<EstadoPiloto>('PUT', '/api/admin/piloto', { activo }, token),
+  marcarPiloto: (token: string, tipo: 'centers' | 'especialidades' | 'profesionales', id: number, enPiloto: boolean | null) =>
+    llamar<{ ok: true }>('PATCH', `/api/admin/piloto/${tipo}/${id}`, { enPiloto }, token),
   // Paciente: información aprobada por su médico.
   informacion: () => llamar<InformacionMedico[]>('GET', '/api/cuenta/informacion'),
 };

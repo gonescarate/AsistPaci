@@ -9,6 +9,7 @@ import { elegirSubespecialidad } from '../../src/logica/subespecialidades';
 import { evaluarUrgencia, type ResultadoUrgencia } from '../../src/logica/urgencias';
 import type { BD } from '../db/conexion';
 import { esIntentoDeManipulacion, respuestaFiltrada, respuestaManipulacion, revisarSalida } from './proteccion';
+import { especialidadesEnPiloto, profesionalesEnPiloto } from '../servicios/piloto';
 import { cargarPlantillas, mensajeSeguimiento, preguntasPendientes, resumenConPlantilla, yaPreguntado } from '../servicios/plantillas';
 import type { Asistente, ContextoChat, EspecialidadCatalogo, MensajeChat } from './tipos';
 
@@ -33,6 +34,8 @@ export interface RespuestaChat {
     ajuste: string | null;
   } | null;
   contenido: { titulo: string; url: string } | null;
+  // Bloque 8: especialidad que haría falta pero no está en el piloto (la app ofrece "Le llamamos" y el teléfono).
+  fueraDePiloto?: string | null;
   // Solo para el servidor (ficha del médico). La ruta lo quita antes de responder al paciente.
   // proteccion: qué defensa del servidor actuó (bloque 7), para el registro de actividad.
   interno?: { hipotesis: string[]; motivoDerivacion: string | null; proteccion?: string | null };
@@ -63,13 +66,16 @@ export function cargarCatalogo(db: BD): (EspecialidadCatalogo & { id: number })[
 }
 
 export function profesionalesRecomendables(db: BD, especialidadId: number, subespecialidad: string | null): ProfesionalRecomendado[] {
-  const todos = db
+  const candidatos = db
     .prepare(
       `SELECT p.id, p.nombre, s.nombre AS subespecialidad FROM profesional p
        LEFT JOIN subespecialidad s ON s.id = p.subespecialidad_id
        WHERE p.especialidad_id = ? AND p.activo = 1 ORDER BY p.nombre`,
     )
     .all(especialidadId) as unknown as ProfesionalRecomendado[];
+  // Bloque 8: con el piloto activo, solo los médicos que participan.
+  const piloto = profesionalesEnPiloto(db);
+  const todos = piloto ? candidatos.filter((p) => piloto.has(p.id)) : candidatos;
   const deLaSub = subespecialidad ? todos.filter((p) => p.subespecialidad === subespecialidad) : [];
   return (deLaSub.length ? deLaSub : todos).slice(0, MAX_PROFESIONALES);
 }
@@ -99,6 +105,12 @@ function notaAjuste(especialidad: string, idioma: Idioma): string {
   return idioma === 'en'
     ? `The right first step is a consultation with ${especialidad}.`
     : `Lo adecuado es empezar por una consulta de ${especialidad}.`;
+}
+
+function notaFueraDePiloto(especialidad: string, idioma: Idioma): string {
+  return idioma === 'en'
+    ? `For what you describe, the right specialty is ${especialidad}. During this first phase it is not yet booked through the app: we can call you to arrange it, or you can call 913 548 990.`
+    : `Por lo que cuentas, lo adecuado es ${especialidad}. En esta primera fase todavía no se pide desde la app: te llamamos para dártela, o puedes llamar al 913 548 990.`;
 }
 
 function notaNoDisponible(idioma: Idioma): string {
@@ -157,6 +169,14 @@ export async function responderChat(
     );
     if (r.permitida) {
       const final = catalogo.find((e) => e.nombre === r.especialidad)!;
+      // Bloque 8: con el piloto activo solo se recomiendan especialidades del piloto; para lo demás, "Le llamamos" o el teléfono.
+      const enPiloto = especialidadesEnPiloto(db);
+      if (enPiloto && !enPiloto.has(final.id)) {
+        return {
+          mensaje: notaFueraDePiloto(final.nombre, idioma), origen: propuesta.origen ?? 'ia', urgencia: null, recomendacion: null, contenido: null,
+          fueraDePiloto: final.nombre, interno: { hipotesis: [], motivoDerivacion: null },
+        };
+      }
       const subFinal = r.ajustada ? r.subespecialidad ?? elegirSubespecialidad(final.nombre, textoPaciente, menor) : r.subespecialidad;
       if (r.ajustada) mensaje = `${mensaje}\n\n${notaAjuste(final.nombre, idioma)}`;
       // Bloque 5: si la especialidad tiene plantilla y faltan datos, primero las preguntas de seguimiento (una sola vez).

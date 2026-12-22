@@ -3,10 +3,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { api, type Centro, type ProfesionalResumen } from '../../api/cliente';
+import { irAHablarConPersona } from '../../componentes/BotonPersona';
 import { Cargando, FilaNavegable, Icono, MensajeError, Pantalla, Parrafo, Subtitulo, Texto } from '../../componentes/ui';
 import { useT } from '../../estado/preferencias';
 import { normalizar } from '../../logica/texto';
 import { color, espacio, fuente, radio } from '../../tema';
+
+// Bloque 8: durante el piloto, lo que no participa lleva a "Hablar con una persona".
+function destino(e: { id: number; enPiloto?: boolean }) {
+  return e.enPiloto === false
+    ? { onPress: () => irAHablarConPersona(false) }
+    : { href: { pathname: '/especialidad/[id]' as const, params: { id: String(e.id) } } };
+}
 
 type ProfesionalBusqueda = ProfesionalResumen & { especialidadId: number; especialidad: string };
 
@@ -70,8 +78,8 @@ export default function PedirCita() {
           {resultados.especialidades.length === 0 && resultados.medicos.length === 0 ? <Parrafo suave>{t.buscar.nada(busqueda)}</Parrafo> : null}
           {resultados.especialidades.length ? <Subtitulo>{t.buscar.especialidades}</Subtitulo> : null}
           {resultados.especialidades.map((e) => (
-            <FilaNavegable key={e.id} icono="medical-outline" titulo={e.nombre} detalle={e.center}
-              href={{ pathname: '/especialidad/[id]', params: { id: String(e.id) } }} />
+            <FilaNavegable key={e.id} icono="medical-outline" titulo={e.nombre} detalle={e.enPiloto === false ? t.buscar.fueraPiloto : e.center}
+              {...destino(e)} />
           ))}
           {resultados.medicos.length ? <Subtitulo>{t.buscar.profesionales}</Subtitulo> : null}
           {resultados.medicos.map((p) => (
@@ -98,8 +106,9 @@ export default function PedirCita() {
                 {visible ? (
                   <View style={estilos.lista}>
                     {c.especialidades.map((e) => (
-                      <FilaNavegable key={e.id} titulo={e.nombre} detalle={e.reservable ? t.buscar.nProf(e.profesionales) : t.buscar.soloEspecialista}
-                        href={{ pathname: '/especialidad/[id]', params: { id: String(e.id) } }} />
+                      <FilaNavegable key={e.id} titulo={e.nombre}
+                        detalle={e.enPiloto === false ? t.buscar.fueraPiloto : e.reservable ? t.buscar.nProf(e.profesionales) : t.buscar.soloEspecialista}
+                        {...destino(e)} />
                     ))}
                   </View>
                 ) : null}

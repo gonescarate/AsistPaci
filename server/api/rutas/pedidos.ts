@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { avisarCita, crearCita } from '../../servicios/agenda';
 import { prepararHipotesis } from '../../servicios/medico';
+import { especialidadesEnPiloto, profesionalesEnPiloto } from '../../servicios/piloto';
 import { conversacionAccesible } from './chat';
 import {
   crearPacienteSinCuenta, exigirConsentimientos, perfilDeCuenta, resumenDeConversacion, TELEFONO, titularDeCuenta, type Perfil,
@@ -110,6 +111,9 @@ function perfilYContacto(srv: Servicios, ctx: Ctx, pacienteId: number | undefine
   return { perfil, telefono: titular.telefono, email: cuenta.email, idioma: cuenta.idioma };
 }
 
+// Bloque 8: durante el piloto, lo que no participa se pide por teléfono o con "Le llamamos".
+const FUERA_DE_PILOTO = 'En esta primera fase esta cita no se pide desde la app. Pulsa «Hablar con una persona» o llama al 913 548 990.';
+
 export function especialidadReservable(srv: Servicios, profesionalId?: number, especialidadId?: number): { profesionalId: number | null; especialidadId: number } {
   if (profesionalId !== undefined) {
     const p = srv.db
@@ -120,6 +124,8 @@ export function especialidadReservable(srv: Servicios, profesionalId?: number, e
       .get(profesionalId) as { id: number; esp: number; acceso: string } | undefined;
     if (!p) throw new ErrorHttp(404, 'Profesional no encontrado');
     if (p.acceso === 'NO_RECOMENDABLE') throw new ErrorHttp(400, 'Esta especialidad no se pide como cita desde la app');
+    const piloto = profesionalesEnPiloto(srv.db);
+    if (piloto && !piloto.has(p.id)) throw new ErrorHttp(409, FUERA_DE_PILOTO);
     return { profesionalId: p.id, especialidadId: p.esp };
   }
   const e = srv.db
@@ -127,6 +133,8 @@ export function especialidadReservable(srv: Servicios, profesionalId?: number, e
     .get(especialidadId ?? -1) as { id: number; acceso: string } | undefined;
   if (!e) throw new ErrorHttp(404, 'Especialidad no encontrada');
   if (e.acceso === 'NO_RECOMENDABLE') throw new ErrorHttp(400, 'Esta especialidad no se pide como cita desde la app');
+  const piloto = especialidadesEnPiloto(srv.db);
+  if (piloto && !piloto.has(e.id)) throw new ErrorHttp(409, FUERA_DE_PILOTO);
   return { profesionalId: null, especialidadId: e.id };
 }
 

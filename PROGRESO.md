@@ -217,3 +217,26 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 
 **Pendiente / preguntar al hospital**
 - Cuánto tiempo conservar el registro de accesos (propuesta: 2 años) y quién del hospital lo revisa.
+
+## Bloque 8 — Piloto acotado (22/12/2026)
+
+**Hecho**
+- ADMIN → **"Piloto"**: activar/desactivar y marcar qué **Centers**, **especialidades** y **médicos** participan.
+  Especialidades y médicos tienen tres opciones: "Como su Center / su especialidad", "Sí" o "No" (migración `0021`).
+- **Configuración inicial de ejemplo**: Orthopedic & Trauma Center (Traumatología y Medicina Regenerativa y del Deporte),
+  Medicina Interna y Dermatología y Venereología. Se carga con el seed y **empieza desactivado**.
+- Con el piloto activo:
+  - el asistente solo recomienda especialidades del piloto y solo con médicos del piloto;
+  - si lo adecuado es otra especialidad, lo dice y ofrece **"Hablar con una persona"** y **llamar al 913 548 990**;
+  - en "Pedir cita", lo que no participa lleva a "Hablar con una persona" ("En esta fase, por teléfono");
+  - el servidor rechaza (409) una solicitud o reserva fuera del piloto; "Le llamamos" funciona siempre;
+  - las urgencias se detectan igual.
+- Tests: 274 en verde (configuración inicial, filtro del asistente con el piloto activo y desactivado, exclusiones de
+  especialidad y de médico, herencia del Center, 409 en reservas, panel ADMIN). Probado en Edge.
+
+**Decisiones**
+- El piloto no se activa solo: lo activa ADMIN cuando el hospital decida empezar (un botón).
+- A la IA se le sigue dando el catálogo completo para que oriente bien; el filtro del piloto lo aplica el servidor.
+
+**Pendiente / preguntar al hospital**
+- Confirmar el alcance del piloto (¿todos los médicos de esas especialidades o solo algunos?) y la fecha de inicio.
