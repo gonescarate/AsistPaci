@@ -1,13 +1,15 @@
 // Bandeja de gestores: solicitudes ordenadas por prioridad del triaje (MEMORIAL.md §6).
-import { useCallback, useEffect, useState } from 'react';
+// Para confirmar, el gestor elige un hueco del calendario del médico (BLOQUE 3).
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { api, type SolicitudBandeja } from '../../api/cliente';
-import { Boton, Cargando, MensajeError, Pantalla, Parrafo, Tarjeta } from '../../componentes/ui';
-import { useSesion } from '../../estado/sesion';
+import { Boton, Cargando, MensajeError, Pantalla, Parrafo, Tarjeta, Texto } from '../../componentes/ui';
 import { SinSesionStaff } from '../../componentes/ZonaStaff';
+import { useSesion } from '../../estado/sesion';
 import { telefonoMarcable } from '../../logica/hospital';
 import { ETIQUETA_PRIORIDAD, type Prioridad } from '../../logica/reserva';
-import { color } from '../../tema';
+import { color, fuente } from '../../tema';
 
 const HORARIO: Record<string, string> = { MANANA: 'mañana', TARDE: 'tarde', INDIFERENTE: 'cualquier hora' };
 
@@ -19,8 +21,7 @@ export default function Bandeja() {
   const cargar = useCallback(() => {
     if (tokenStaff) api.bandeja(tokenStaff).then(setLista, (e: Error) => setError(e.message));
   }, [tokenStaff]);
-
-  useEffect(cargar, [cargar]);
+  useFocusEffect(cargar);
 
   if (!tokenStaff) return <Pantalla><SinSesionStaff /></Pantalla>;
 
@@ -35,31 +36,36 @@ export default function Bandeja() {
 
   return (
     <Pantalla>
+      <Texto variante="titulo">Bandeja de solicitudes</Texto>
+      <Boton titulo="Agendas de los médicos" icono="calendar-outline" variante="secundario" onPress={() => router.push('/staff/agendas')} />
       <MensajeError error={error} />
       {!lista && !error ? <Cargando /> : null}
       {lista?.length === 0 ? <Parrafo>No hay solicitudes pendientes.</Parrafo> : null}
       {lista?.map((s) => (
         <Tarjeta key={s.id}>
-          <Text style={{ fontWeight: '700', color: s.prioridad === 1 ? color.peligro : color.granate }}>
+          <Text style={{ fontFamily: fuente.sansFuerte, color: s.prioridad === 1 ? color.peligro : color.granate }}>
             {ETIQUETA_PRIORIDAD[s.prioridad as Prioridad]} · {s.estado}{s.leLlamamos ? ' · Le llamamos' : ''}
           </Text>
-          <Text style={{ fontSize: 16, fontWeight: '600', color: color.tinta, marginTop: 4 }}>
+          <Text style={{ fontFamily: fuente.sansMedia, fontSize: 17, color: color.tinta, marginTop: 4 }}>
             {s.paciente}{s.responsable ? ` (responsable: ${s.responsable})` : ''}
           </Text>
-          <Text style={{ color: color.apagado }}>
+          <Texto variante="suave">
             {s.profesional ?? s.especialidad ?? 'Sin médico elegido'} · {HORARIO[s.preferenciaHorario]}
             {s.preferenciaDias ? ` · ${s.preferenciaDias}` : ''} · {s.modalidad.toLowerCase()}
-          </Text>
-          <Text style={{ color: color.apagado }}>
+          </Texto>
+          <Texto variante="suave">
             {s.tipoPago === 'POLIZA_REEMBOLSO' ? `Póliza de reembolso${s.aseguradora ? ` (${s.aseguradora})` : ''}` : 'Privado'} · idioma: {s.idioma}
-          </Text>
-          {s.resumenTriaje ? <Text style={{ color: color.tinta, marginTop: 6 }}>{s.resumenTriaje}</Text> : null}
+          </Texto>
+          {s.resumenTriaje ? <Texto variante="cuerpo" estilo={{ marginTop: 6 }}>{s.resumenTriaje}</Texto> : null}
           <View style={{ marginTop: 8 }}>
-            <Boton titulo={`Llamar al ${s.telefono}`} variante="secundario" onPress={() => Linking.openURL(telefonoMarcable(s.telefono))} />
+            <Boton titulo={`Llamar al ${s.telefono}`} icono="call-outline" variante="secundario" onPress={() => Linking.openURL(telefonoMarcable(s.telefono))} />
             {s.estado === 'PENDIENTE' ? <Boton titulo="Marcar como contactado" onPress={() => cambiar(s.id, 'CONTACTADO')} /> : null}
             {s.estado === 'CONTACTADO' ? (
               <>
-                <Boton titulo="Cita confirmada" onPress={() => cambiar(s.id, 'CONFIRMADA')} />
+                <Boton titulo="Confirmar cita (elegir hueco)" icono="calendar" onPress={() => router.push({
+                  pathname: '/staff/confirmar/[id]',
+                  params: { id: String(s.id), profesionalId: String(s.profesionalId ?? ''), especialidadId: String(s.especialidadId ?? ''), paciente: s.paciente },
+                })} />
                 <Boton titulo="Descartar" variante="peligro" onPress={() => cambiar(s.id, 'DESCARTADA')} />
               </>
             ) : null}

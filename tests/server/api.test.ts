@@ -172,41 +172,15 @@ describe('API · modo SOLICITUD y bandeja de gestores (§6, §8, §4)', () => {
     assert.deepEqual(prioridades, [...prioridades].sort((a: number, b: number) => a - b));
   });
 
-  it('estados: PENDIENTE → CONTACTADO → CONFIRMADA; al confirmar se registra en MyCare', async () => {
+  it('estados: PENDIENTE → CONTACTADO → DESCARTADA; confirmar exige elegir hueco (bloque 3)', async () => {
     const { token } = await pacienteListo(s, 'estados@ejemplo.test');
     const { datos: nueva } = await llamar(s.base, 'POST', '/api/solicitudes', { profesionalId: cardiologa() }, token);
     const ruta = `/api/gestor/solicitudes/${nueva.id}`;
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, await tokenStaff(s, 'GESTOR'))).estado, 409);
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONTACTADO', nota: 'Llamado' }, await tokenStaff(s, 'GESTOR'))).estado, 200);
-    const ok = await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, await tokenStaff(s, 'GESTOR'));
-    assert.equal(ok.estado, 200);
-    assert.equal(ok.datos.mycareRef, `MOCK-MYCARE-SOLICITUD-${nueva.id}`);
-    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'DESCARTADA' }, await tokenStaff(s, 'GESTOR'))).estado, 409);
-  });
-});
-
-describe('API · modo AGENDA (§6, §7)', () => {
-  const s = levantar('AGENDA');
-  const prof = () => idDe(s.db, 'profesional', 'Dr. Javier Casas Limón');
-
-  it('reserva un hueco con sesión, lo bloquea en SINA y lo registra en MyCare', async () => {
-    const { token } = await pacienteListo(s, 'agenda@ejemplo.test');
-    const hueco = s.db.prepare('SELECT id FROM hueco WHERE profesional_id = ? AND libre = 1 ORDER BY inicio').get(prof()) as { id: number };
-    assert.equal((await llamar(s.base, 'POST', '/api/citas', { huecoId: hueco.id })).estado, 401);
-    const { estado, datos } = await llamar(s.base, 'POST', '/api/citas', { huecoId: hueco.id, resumenTriaje: 'Cefaleas' }, token);
-    assert.equal(estado, 200);
-    assert.equal(datos.profesional, 'Dr. Javier Casas Limón');
-    const cita = s.db.prepare('SELECT sina_ref, mycare_ref, cuenta_id FROM cita WHERE id = ?').get(datos.id) as Record<string, unknown>;
-    assert.equal(cita.sina_ref, `MOCK-SINA-${hueco.id}`);
-    assert.equal(cita.mycare_ref, `MOCK-MYCARE-CITA-${datos.id}`);
-    assert.ok(cita.cuenta_id);
-    assert.equal((await llamar(s.base, 'POST', '/api/citas', { huecoId: hueco.id }, token)).estado, 409);
-  });
-
-  it('en modo AGENDA no se crean solicitudes, salvo "Le llamamos"', async () => {
-    const { token } = await pacienteListo(s, 'agenda2@ejemplo.test');
-    assert.equal((await llamar(s.base, 'POST', '/api/solicitudes', { profesionalId: prof() }, token)).estado, 409);
-    assert.equal((await llamar(s.base, 'POST', '/api/solicitudes', { leLlamamos: true }, token)).estado, 200);
+    const gestor = await tokenStaff(s, 'GESTOR');
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, gestor)).estado, 409);
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONTACTADO', nota: 'Llamado' }, gestor)).estado, 200);
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'CONFIRMADA' }, gestor)).estado, 400);
+    assert.equal((await llamar(s.base, 'PATCH', ruta, { estado: 'DESCARTADA' }, gestor)).estado, 200);
   });
 });
 

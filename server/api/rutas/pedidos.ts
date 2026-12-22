@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { HuecoNoDisponible } from '../../integrations/sina/tipos';
+import { avisarCita, crearCita } from '../../servicios/agenda';
 import {
   crearPacienteSinCuenta, exigirConsentimientos, perfilDeCuenta, TELEFONO, titularDeCuenta, type Perfil,
 } from '../../servicios/pacientes';
@@ -51,7 +51,8 @@ const NuevaSolicitud = z.object({
 
 const NuevaCita = z.object({
   pacienteId: z.number().int().optional(),
-  huecoId: z.number().int(),
+  profesionalId: z.number().int(),
+  inicio: z.string().datetime(),
   resumenTriaje: z.string().max(4000).optional(),
   aceptaPrivacidad: z.boolean().optional(),
   ...Pago,
@@ -172,13 +173,16 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
     return { id, estado: 'PENDIENTE', codigoSeguimiento, myCare: enlacesMyCare(srv) };
   });
 
-  // §6 · Modo AGENDA: reserva directa (huecos del calendario del médico).
-  r.ruta('GET', '/api/profesionales/:id/huecos', 'publico', async ({ params }) => {
+  // §6 · Modo AGENDA: reserva directa en los huecos del calendario del médico.
+  r.ruta('GET', '/api/profesionales/:id/huecos', 'publico', async ({ params, query, ahora }) => {
     if (srv.dep.modoReserva !== 'AGENDA') throw new ErrorHttp(409, 'La reserva directa no está activa (MODO_RESERVA=SOLICITUD)');
     const id = Number(params[0]);
     especialidadReservable(srv, id);
-    const desde = new Date().toISOString().slice(0, 19);
-    const hasta = new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString().slice(0, 19);
+    const desde = query.get('desde') ? new Date(query.get('desde')!) : ahora;
+    const hasta = query.get('hasta') ? new Date(query.get('hasta')!) : new Date(ahora.getTime() + 30 * 24 * 3600 * 1000);
+    if (isNaN(desde.getTime()) || isNaN(hasta.getTime()) || hasta.getTime() - desde.getTime() > 92 * 24 * 3600 * 1000) {
+      throw new ErrorHttp(400, 'Rango de fechas no válido (máximo 3 meses)');
+    }
     return srv.dep.integraciones.sina.huecosLibres(id, desde, hasta);
   });
 
@@ -188,30 +192,22 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
     const cuentaId = ctx.paciente!.cuentaId;
     const { perfil, telefono } = perfilYContacto(srv, ctx, c.pacienteId);
     exigirConsentimientos(srv, cuentaId, c.aceptaPrivacidad);
-    const hueco = db
-      .prepare('SELECT h.id, h.inicio, h.profesional_id AS profesionalId, p.nombre AS profesional FROM hueco h JOIN profesional p ON p.id = h.profesional_id WHERE h.id = ?')
-      .get(c.huecoId) as { id: number; inicio: string; profesionalId: number; profesional: string } | undefined;
-    if (!hueco) throw new ErrorHttp(404, 'Hueco no encontrado');
-    especialidadReservable(srv, hueco.profesionalId);
-    let sinaRef: string;
-    try {
-      sinaRef = (await srv.dep.integraciones.sina.reservar(hueco.id, { nombre: perfil.nombre, telefono })).referencia;
-    } catch (e) {
-      if (e instanceof HuecoNoDisponible) throw new ErrorHttp(409, 'Ese hueco ya no está disponible');
-      throw e;
-    }
+    especialidadReservable(srv, c.profesionalId);
     const codigoSeguimiento = randomUUID();
     const tipoPago = c.tipoPago ?? perfil.tipoPago ?? 'PRIVADO';
-    const id = Number(db.prepare(
-      `INSERT INTO cita (paciente_id, cuenta_id, hueco_id, resumen_triaje, sina_ref, tipo_pago, aseguradora, consentimiento_en, codigo_seguimiento)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(perfil.id, cuentaId, hueco.id, c.resumenTriaje ?? null, sinaRef, tipoPago,
-      tipoPago === 'POLIZA_REEMBOLSO' ? c.aseguradora ?? perfil.aseguradora ?? null : null, ctx.ahora.toISOString(), codigoSeguimiento).lastInsertRowid);
-    const { referencia } = await srv.dep.integraciones.mycare.registrarCitaConfirmada({
-      origen: 'CITA', id, pacienteNombre: perfil.nombre, pacienteTelefono: telefono, profesional: hueco.profesional, especialidad: null, fecha: hueco.inicio,
+    const cita = crearCita(srv, {
+      profesionalId: c.profesionalId, inicio: c.inicio, pacienteId: perfil.id, cuentaId, resumenTriaje: c.resumenTriaje ?? null, tipoPago,
+      aseguradora: tipoPago === 'POLIZA_REEMBOLSO' ? c.aseguradora ?? perfil.aseguradora ?? null : null,
+      consentimientoEn: ctx.ahora.toISOString(), codigoSeguimiento,
     });
-    db.prepare('UPDATE cita SET mycare_ref = ? WHERE id = ?').run(referencia, id);
-    return { id, inicio: hueco.inicio, profesional: hueco.profesional, codigoSeguimiento, myCare: enlacesMyCare(srv) };
+    const profesional = (db.prepare('SELECT nombre FROM profesional WHERE id = ?').get(c.profesionalId) as { nombre: string }).nombre;
+    const { referencia: sinaRef } = await srv.dep.integraciones.sina.registrarCita({ id: cita.id, profesionalId: c.profesionalId, inicio: cita.inicio, fin: cita.fin });
+    const { referencia } = await srv.dep.integraciones.mycare.registrarCitaConfirmada({
+      origen: 'CITA', id: cita.id, pacienteNombre: perfil.nombre, pacienteTelefono: telefono, profesional, especialidad: null, fecha: cita.inicio,
+    });
+    db.prepare('UPDATE cita SET sina_ref = ?, mycare_ref = ? WHERE id = ?').run(sinaRef, referencia, cita.id);
+    await avisarCita(srv, cita.id, 'CITA_CONFIRMADA');
+    return { id: cita.id, inicio: cita.inicio, profesional, codigoSeguimiento, myCare: enlacesMyCare(srv) };
   });
 
   // §5 · Consultas sin síntomas, con subida de informes.
@@ -266,9 +262,9 @@ export function rutasPedidos(r: Enrutador, srv: Servicios) {
          WHERE s.codigo_seguimiento IN (${marcas})`,
       ).all(...codigos),
       ...db.prepare(
-        `SELECT c.codigo_seguimiento AS codigo, 'CITA' AS tipo, 'CONFIRMADA' AS estado, 0 AS leLlamamos, c.creada_en AS creadaEn,
-           pr.nombre AS profesional, NULL AS especialidad, h.inicio AS fecha
-         FROM cita c JOIN hueco h ON h.id = c.hueco_id JOIN profesional pr ON pr.id = h.profesional_id
+        `SELECT c.codigo_seguimiento AS codigo, 'CITA' AS tipo, c.estado, 0 AS leLlamamos, c.creada_en AS creadaEn,
+           pr.nombre AS profesional, NULL AS especialidad, c.inicio AS fecha
+         FROM cita c JOIN profesional pr ON pr.id = c.profesional_id
          WHERE c.codigo_seguimiento IN (${marcas})`,
       ).all(...codigos),
       ...db.prepare(

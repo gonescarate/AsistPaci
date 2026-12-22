@@ -1,20 +1,15 @@
-// Interfaz con SINA, la agenda del hospital. Solo se usa en MODO_RESERVA=AGENDA (MEMORIAL.md §6 y §7).
+// Interfaz con SINA, la agenda del hospital (MEMORIAL.md §6 y §7). Hoy la agenda vive en esta app (horarios y citas);
+// cuando haya acceso a la API de SINA, la implementación real sincronizará huecos y citas con el sistema del hospital.
 
 export interface HuecoSina {
-  id: number;
-  profesionalId: number;
-  inicio: string;
+  inicio: string; // instante UTC (ISO)
+  fin: string;
   modalidad: 'PRESENCIAL' | 'VIDEOLLAMADA';
 }
 
 export interface SinaCliente {
-  huecosLibres(profesionalId: number, desde: string, hasta: string): Promise<HuecoSina[]>;
-  // Bloquea el hueco en la agenda. Lanza HuecoNoDisponible si ya está ocupado.
-  reservar(huecoId: number, paciente: { nombre: string; telefono: string }): Promise<{ referencia: string }>;
-}
-
-export class HuecoNoDisponible extends Error {
-  constructor(huecoId: number) {
-    super(`El hueco ${huecoId} ya no está disponible`);
-  }
+  huecosLibres(profesionalId: number, desde: Date, hasta: Date): Promise<HuecoSina[]>;
+  // Comunica a SINA una cita nueva o cambiada. Devuelve la referencia de SINA.
+  registrarCita(cita: { id: number; profesionalId: number; inicio: string; fin: string }): Promise<{ referencia: string }>;
+  anularCita(referencia: string): Promise<void>;
 }

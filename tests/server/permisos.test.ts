@@ -18,6 +18,18 @@ export const MATRIZ: { metodo: string; ruta: string; roles: Rol[]; cuerpo?: unkn
   { metodo: 'POST', ruta: '/api/admin/personal', roles: ['ADMIN'], cuerpo: { nombre: 'X', email: 'no-es-email', rol: 'GESTOR' } },
   { metodo: 'POST', ruta: '/api/admin/personal/999999/invitar', roles: ['ADMIN'] },
   { metodo: 'PATCH', ruta: '/api/admin/personal/999999', roles: ['ADMIN'], cuerpo: { activo: true } },
+  // Bloque 3 — agenda (con un profesional inexistente: el rol pasa el filtro y la respuesta es 404).
+  { metodo: 'GET', ruta: '/api/agenda/999999/horario', roles: ['ADMIN', 'GESTOR', 'MEDICO'] },
+  { metodo: 'PUT', ruta: '/api/agenda/999999/horario', roles: ['ADMIN', 'GESTOR', 'MEDICO'], cuerpo: { franjas: [] } },
+  { metodo: 'GET', ruta: '/api/agenda/999999/ausencias', roles: ['ADMIN', 'GESTOR', 'MEDICO'] },
+  { metodo: 'GET', ruta: '/api/agenda/999999/calendario', roles: ['ADMIN', 'GESTOR', 'MEDICO'] },
+  { metodo: 'DELETE', ruta: '/api/agenda/ausencias/999999', roles: ['ADMIN', 'GESTOR', 'MEDICO'] },
+  { metodo: 'POST', ruta: '/api/gestor/solicitudes/999999/confirmar', roles: ['GESTOR', 'ADMIN'], cuerpo: { inicio: '2027-01-11T08:00:00Z' } },
+  { metodo: 'POST', ruta: '/api/gestor/citas/999999/cancelar', roles: ['GESTOR', 'ADMIN'] },
+  { metodo: 'POST', ruta: '/api/gestor/citas/999999/cambiar', roles: ['GESTOR', 'ADMIN'], cuerpo: { inicio: '2027-01-11T08:00:00Z' } },
+  { metodo: 'PATCH', ruta: '/api/gestor/citas/999999', roles: ['GESTOR', 'ADMIN'], cuerpo: { enlaceVideo: null } },
+  { metodo: 'POST', ruta: '/api/medico/citas/999999/cancelar', roles: ['MEDICO'] },
+  { metodo: 'POST', ruta: '/api/medico/citas/999999/cambiar', roles: ['MEDICO'], cuerpo: { inicio: '2027-01-11T08:00:00Z' } },
 ];
 
 describe('Permisos por rol en los endpoints del personal', () => {

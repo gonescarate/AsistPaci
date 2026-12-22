@@ -1,5 +1,5 @@
 // Carga de datos (MEMORIAL.md §1): datos REALES del hospital desde memorial-datos.json
-// y datos FICTICIOS (pacientes, huecos, personal de prueba). Se puede ejecutar varias veces sin duplicar nada.
+// y datos FICTICIOS (pacientes y horarios simulados). Se puede ejecutar varias veces sin duplicar nada.
 import { createHash } from 'node:crypto';
 import datosMemorial from '../../memorial-datos.json';
 import { UNIDAD_MEMORIA } from '../../src/logica/subespecialidades';
@@ -94,14 +94,10 @@ const PACIENTES_FICTICIOS = [
   { nombre: 'Test Patient (ficticio)', telefono: '600000003', fecha: '1990-06-21' },
 ];
 
-export interface OpcionesFicticios {
-  // Día desde el que se generan huecos ficticios (por defecto, mañana).
-  desde?: Date;
-  dias?: number;
-}
-
-// Pacientes y huecos FICTICIOS. Solo se generan si aún no existen. El personal se crea con npm run crear-admin o npm run demo.
-export function sembrarFicticios(db: BD, op: OpcionesFicticios = {}): void {
+// Pacientes FICTICIOS y un horario SIMULADO (L-V) para los profesionales que se pueden pedir desde la app,
+// para poder probar la agenda. Los horarios reales los introduce cada médico o el ADMIN (bloque 3).
+// El personal se crea con npm run crear-admin o npm run demo.
+export function sembrarFicticios(db: BD): void {
   db.exec('BEGIN');
   try {
     const hay = db.prepare('SELECT COUNT(*) AS n FROM paciente WHERE ficticio = 1').get() as { n: number };
@@ -109,32 +105,23 @@ export function sembrarFicticios(db: BD, op: OpcionesFicticios = {}): void {
       const ins = db.prepare('INSERT INTO paciente (nombre, telefono, fecha_nacimiento, ficticio) VALUES (?, ?, ?, 1)');
       for (const p of PACIENTES_FICTICIOS) ins.run(p.nombre, p.telefono, p.fecha);
     }
-
-    // Huecos ficticios para profesionales activos de especialidades que se pueden pedir desde la app.
     const profesionales = db
       .prepare(
         `SELECT p.id FROM profesional p JOIN especialidad e ON e.id = p.especialidad_id
-         WHERE p.activo = 1 AND e.activa = 1 AND e.acceso_desde_app <> 'NO_RECOMENDABLE' ORDER BY p.id`,
+         WHERE p.activo = 1 AND e.activa = 1 AND e.acceso_desde_app <> 'NO_RECOMENDABLE'
+           AND NOT EXISTS (SELECT 1 FROM horario h WHERE h.profesional_id = p.id) ORDER BY p.id`,
       )
       .all() as { id: number }[];
-    const insHueco = db.prepare(
-      'INSERT OR IGNORE INTO hueco (profesional_id, inicio, modalidad, ficticio) VALUES (?, ?, ?, 1)',
+    const ins = db.prepare(
+      'INSERT INTO horario (profesional_id, dia_semana, hora_inicio, hora_fin, modalidad, duracion_min, simulado) VALUES (?, ?, ?, ?, ?, 30, 1)',
     );
-    const desde = op.desde ?? new Date(Date.now() + 24 * 3600 * 1000);
-    const dias = op.dias ?? 10;
     for (const { id } of profesionales) {
-      for (let d = 0; d < dias; d++) {
-        const dia = new Date(Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), desde.getUTCDate() + d));
-        const semana = dia.getUTCDay();
-        if (semana === 0 || semana === 6) continue;
-        // Dos huecos por día, alternando mañana y tarde según el profesional.
-        for (const hora of id % 2 === 0 ? ['09:30', '12:00'] : ['16:00', '18:30']) {
-          const inicio = `${dia.toISOString().slice(0, 10)}T${hora}:00`;
-          insHueco.run(id, inicio, 'PRESENCIAL');
-        }
+      for (let dia = 1; dia <= 5; dia++) {
+        // Mañanas o tardes según el profesional.
+        if (id % 2 === 0) ins.run(id, dia, '09:00', '14:00', 'PRESENCIAL');
+        else ins.run(id, dia, '15:00', '19:00', 'PRESENCIAL');
       }
     }
-
     db.exec('COMMIT');
   } catch (e) {
     db.exec('ROLLBACK');

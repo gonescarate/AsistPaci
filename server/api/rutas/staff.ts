@@ -51,18 +51,12 @@ export function rutasStaff(r: Enrutador, srv: Servicios) {
       | undefined;
     if (!s) throw new ErrorHttp(404, 'Solicitud no encontrada');
     if (!puedeCambiarEstado(s.estado, estado)) throw new ErrorHttp(409, `No se puede pasar de ${s.estado} a ${estado}`);
-    let mycareRef: string | null = null;
-    if (estado === 'CONFIRMADA') {
-      mycareRef = (await srv.dep.integraciones.mycare.registrarCitaConfirmada({
-        origen: 'SOLICITUD', id: s.id, pacienteNombre: s.paciente, pacienteTelefono: cif.descifrar(s.telefono_contacto) ?? '',
-        profesional: s.profesional, especialidad: s.especialidad, fecha: null,
-      })).referencia;
-    }
+    // Confirmar exige elegir un hueco del calendario: POST /api/gestor/solicitudes/:id/confirmar (bloque 3).
+    if (estado === 'CONFIRMADA') throw new ErrorHttp(400, 'Para confirmar, elige un hueco del calendario del médico');
     db.prepare(
-      `UPDATE solicitud_cita SET estado = ?, nota_gestor = COALESCE(?, nota_gestor), gestor_id = ?,
-         mycare_ref = COALESCE(?, mycare_ref), actualizada_en = ? WHERE id = ?`,
-    ).run(estado, nota ?? null, ctx.staff!.staffId, mycareRef, ctx.ahora.toISOString(), s.id);
-    return { id: s.id, estado, mycareRef };
+      `UPDATE solicitud_cita SET estado = ?, nota_gestor = COALESCE(?, nota_gestor), gestor_id = ?, actualizada_en = ? WHERE id = ?`,
+    ).run(estado, nota ?? null, ctx.staff!.staffId, ctx.ahora.toISOString(), s.id);
+    return { id: s.id, estado };
   });
 
   r.ruta('GET', '/api/admin/pendientes', ['ADMIN'], () => {

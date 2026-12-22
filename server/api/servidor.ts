@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { validarAcceso } from '../auth/sesiones';
 import { Enrutador, type Rol } from './enrutador';
+import { rutasAgenda } from './rutas/agenda';
 import { rutasAuth } from './rutas/auth';
 import { rutasChat } from './rutas/chat';
 import { rutasCuenta } from './rutas/cuenta';
@@ -43,6 +44,7 @@ export function crearApp(dep: Dependencias): { servidor: ReturnType<typeof creat
   rutasPedidos(r, srv);
   rutasPersonal(r, srv);
   rutasStaff(r, srv);
+  rutasAgenda(r, srv);
   rutasDev(r, srv);
 
   return { servidor: createServer((req, res) => void r.manejar(req, res)), srv };

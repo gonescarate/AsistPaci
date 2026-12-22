@@ -53,7 +53,17 @@ export function rutasCuenta(r: Enrutador, srv: Servicios) {
          NULL AS profesional, c.equipo_destino AS especialidad, NULL AS fecha, NULL AS enlaceVideo, c.codigo_seguimiento AS codigo
        FROM consulta_especial c JOIN paciente pa ON pa.id = c.paciente_id WHERE c.cuenta_id = ?`,
     ).all(id);
-    return ([...solicitudes, ...consultas] as { leLlamamos: number; creadaEn: string }[])
+    const citas = db.prepare(
+      `SELECT 'CITA' AS tipo, c.id, c.estado, 0 AS leLlamamos, c.creada_en AS creadaEn, pa.nombre AS paciente,
+         pr.nombre AS profesional, e.nombre AS especialidad, c.inicio AS fecha, c.enlace_video AS enlaceVideo, c.codigo_seguimiento AS codigo,
+         c.modalidad
+       FROM cita c JOIN paciente pa ON pa.id = c.paciente_id JOIN profesional pr ON pr.id = c.profesional_id
+       LEFT JOIN especialidad e ON e.id = pr.especialidad_id WHERE c.cuenta_id = ?`,
+    ).all(id);
+    // Las solicitudes ya confirmadas se muestran como su cita.
+    const conCita = new Set((db.prepare('SELECT solicitud_id FROM cita WHERE cuenta_id = ? AND solicitud_id IS NOT NULL').all(id) as { solicitud_id: number }[])
+      .map((c) => c.solicitud_id));
+    return ([...(solicitudes as { id: number }[]).filter((s) => !conCita.has(s.id)), ...consultas, ...citas] as { leLlamamos: number; creadaEn: string }[])
       .map((f) => ({ ...f, leLlamamos: f.leLlamamos === 1 }))
       .sort((a, b) => b.creadaEn.localeCompare(a.creadaEn));
   });

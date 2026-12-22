@@ -7,6 +7,7 @@ import { api, type Config, type Especialidad, type Hueco, type Profesional } fro
 import { FormularioPago, textoPago } from '../../componentes/FormularioPago';
 import { LineaParaQuien, PreguntaParaQuien } from '../../componentes/ParaQuien';
 import { RequiereSesion } from '../../componentes/RequiereSesion';
+import { SelectorHuecos } from '../../componentes/SelectorHuecos';
 import { Revision } from '../../componentes/Revision';
 import { Aviso, Boton, Campo, Cargando, Icono, MensajeError, Pantalla, Paso, Selector, Tarjeta, Texto } from '../../componentes/ui';
 import { useAuth, useTitular } from '../../estado/auth';
@@ -14,12 +15,11 @@ import { usePreferencias } from '../../estado/preferencias';
 import { useSesion } from '../../estado/sesion';
 import type { Modalidad, PreferenciaHorario } from '../../logica/reserva';
 import type { TipoPago } from '../../logica/seguros';
+import { fechaLegible } from '../../logica/zonaHoraria';
 import { color, espacio } from '../../tema';
 
 function formatearHueco(inicio: string): string {
-  const d = new Date(inicio.endsWith('Z') || inicio.includes('+') ? inicio : `${inicio}`);
-  if (isNaN(d.getTime())) return inicio;
-  return d.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return fechaLegible(inicio);
 }
 
 export default function NuevaCita() {
@@ -66,7 +66,7 @@ export default function NuevaCita() {
   // La videollamada solo se ofrece cuando el hospital ha confirmado que ese médico la hace.
   const ofreceVideo = Boolean(prof?.videollamada && !prof.pendienteConfirmar);
   const titulo = prof?.nombre ?? esp?.nombre ?? '';
-  const hueco = huecos?.find((h) => String(h.id) === huecoId);
+  const hueco = huecos?.find((h) => h.inicio === huecoId);
   const textoHorario = agenda
     ? (hueco ? formatearHueco(hueco.inicio) : '')
     : [{ MANANA: t.cita.manana, TARDE: t.cita.tarde, INDIFERENTE: t.cita.igual }[horario], dias.trim()].filter(Boolean).join(' · ');
@@ -77,7 +77,7 @@ export default function NuevaCita() {
     try {
       const comun = { pacienteId: perfil!.id, tipoPago: pago, aseguradora: nombreAseguradora.trim() || undefined, aceptaPrivacidad: true };
       if (agenda) {
-        const r = await api.reservarCita({ ...comun, huecoId: Number(huecoId), resumenTriaje: params.resumenTriaje || undefined });
+        const r = await api.reservarCita({ ...comun, profesionalId: profesionalId!, inicio: huecoId!, resumenTriaje: params.resumenTriaje || undefined });
         router.replace({ pathname: '/cita/confirmada', params: { modo: 'AGENDA', detalle: `${r.profesional} · ${formatearHueco(r.inicio)}` } });
       } else {
         await api.crearSolicitud({
@@ -133,8 +133,7 @@ export default function NuevaCita() {
       <Paso numero={1} titulo={agenda ? t.cita.eligeHora : t.cita.cuando}>
         {agenda ? (
           huecos === null ? <Cargando /> : huecos.length === 0 ? <Texto variante="cuerpo">{t.cita.sinHuecos}</Texto> : (
-            <Selector valor={huecoId} onCambio={setHuecoId}
-              opciones={huecos.slice(0, 12).map((h) => ({ valor: String(h.id), etiqueta: formatearHueco(h.inicio) }))} />
+            <SelectorHuecos huecos={huecos} valor={huecoId} onCambio={setHuecoId} />
           )
         ) : (
           <>

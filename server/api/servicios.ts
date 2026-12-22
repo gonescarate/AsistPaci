@@ -6,6 +6,7 @@ import type { BD } from '../db/conexion';
 import type { EnviadorEmail } from '../email/enviador';
 import { componerEmail, type Idioma, type Plantilla } from '../email/plantillas';
 import type { Integraciones } from '../integrations';
+import type { Ctx } from './enrutador';
 import { Cifrador } from '../seguridad/cifrado';
 import { Limitador } from '../seguridad/limitador';
 
@@ -28,6 +29,8 @@ export interface Servicios {
   enTransaccion: <T>(fn: () => T) => T;
   enviarEmail: (para: string, idioma: Idioma, plantilla: Plantilla) => Promise<void>;
   notificar: (cuentaId: number, tipo: string, titulo: string, enlace?: string) => void;
+  // Registra un intento de acceso no permitido (bloque 7: registro de accesos).
+  registrarDenegado: (ctx: Ctx, entidad: string, id: number | null, motivo: string) => void;
   // Enlaces de descarga de un solo uso (60 s): así no hace falta poner el token de sesión en una URL.
   descargas: Map<string, { nombre: string; mime: string; contenido: () => Buffer; expira: number }>;
   limites: {
@@ -42,20 +45,26 @@ export interface Servicios {
 export function crearServicios(dep: Dependencias): Servicios {
   const { db } = dep;
   const ahora = dep.reloj ?? (() => new Date());
+  let profundidad = 0;
   return {
     dep,
     db,
     cif: new Cifrador(dep.config.claveCifrado, dep.config.secreto),
     ahora,
+    // Transacción que se puede anidar: la de fuera es BEGIN/COMMIT y las de dentro, puntos de guardado.
     enTransaccion<T>(fn: () => T): T {
-      db.exec('BEGIN');
+      const nivel = profundidad++;
+      db.exec(nivel === 0 ? 'BEGIN' : `SAVEPOINT sp${nivel}`);
       try {
         const r = fn();
-        db.exec('COMMIT');
+        db.exec(nivel === 0 ? 'COMMIT' : `RELEASE sp${nivel}`);
         return r;
       } catch (e) {
-        db.exec('ROLLBACK');
+        db.exec(nivel === 0 ? 'ROLLBACK' : `ROLLBACK TO sp${nivel}`);
+        if (nivel > 0) db.exec(`RELEASE sp${nivel}`);
         throw e;
+      } finally {
+        profundidad--;
       }
     },
     async enviarEmail(para, idioma, plantilla) {
@@ -69,6 +78,9 @@ export function crearServicios(dep: Dependencias): Servicios {
     notificar(cuentaId, tipo, titulo, enlace) {
       db.prepare('INSERT INTO notificacion (cuenta_id, tipo, titulo, enlace, creada_en) VALUES (?, ?, ?, ?, ?)')
         .run(cuentaId, tipo, titulo, enlace ?? null, ahora().toISOString());
+    },
+    registrarDenegado() {
+      // Se completa en el bloque 7 (tabla registro_acceso).
     },
     descargas: new Map(),
     limites: {

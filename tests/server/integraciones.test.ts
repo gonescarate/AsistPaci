@@ -3,8 +3,7 @@ import { describe, it } from 'node:test';
 import { crearIntegraciones } from '../../server/integrations';
 import { MyCareMock } from '../../server/integrations/mycare/mock';
 import { SinaMock } from '../../server/integrations/sina/mock';
-import { HuecoNoDisponible } from '../../server/integrations/sina/tipos';
-import { bdConDatos } from '../ayuda';
+import { bdConDatos, idDe } from '../ayuda';
 
 describe('Integración MyCare (mock) (§7)', () => {
   it('da el enlace para gestionar la cita en la web o en la app de Android', () => {
@@ -25,18 +24,17 @@ describe('Integración MyCare (mock) (§7)', () => {
 });
 
 describe('Integración SINA (mock) (§7)', () => {
-  it('lista huecos libres en un rango y los reserva una sola vez', async () => {
+  it('ofrece los huecos de la agenda local, registra y anula citas', async () => {
     const db = bdConDatos();
-    const sina = new SinaMock(db);
-    const prof = (db.prepare('SELECT profesional_id AS id FROM hueco LIMIT 1').get() as { id: number }).id;
-    const huecos = await sina.huecosLibres(prof, '2027-01-01T00:00:00', '2027-02-01T00:00:00');
+    const ahora = new Date('2027-01-11T06:00:00Z'); // lunes
+    const sina = new SinaMock(db, () => ahora);
+    const prof = idDe(db, 'profesional', 'Dr. Javier Casas Limón');
+    const huecos = await sina.huecosLibres(prof, ahora, new Date('2027-01-12T00:00:00Z'));
     assert.ok(huecos.length > 0);
-    assert.ok(huecos.every((h) => h.profesionalId === prof));
-    const r = await sina.reservar(huecos[0].id);
-    assert.equal(r.referencia, `MOCK-SINA-${huecos[0].id}`);
-    await assert.rejects(sina.reservar(huecos[0].id), HuecoNoDisponible);
-    const despues = await sina.huecosLibres(prof, '2027-01-01T00:00:00', '2027-02-01T00:00:00');
-    assert.equal(despues.length, huecos.length - 1);
+    assert.ok(huecos.every((h) => h.inicio > ahora.toISOString()));
+    assert.equal((await sina.registrarCita({ id: 5, profesionalId: prof, inicio: huecos[0].inicio, fin: huecos[0].fin })).referencia, 'MOCK-SINA-5');
+    await sina.anularCita('MOCK-SINA-5');
+    assert.deepEqual(sina.anuladas, ['MOCK-SINA-5']);
   });
 
   it('crearIntegraciones devuelve los mocks mientras no haya acceso a las API reales', () => {

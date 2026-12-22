@@ -8,6 +8,7 @@ import { abrirBD, migrar } from './db/conexion';
 import { sembrarDatosReales, sembrarFicticios } from './db/seed';
 import { crearEnviador } from './email/enviador';
 import { crearIntegraciones } from './integrations';
+import { enviarRecordatorios } from './servicios/agenda';
 
 const config = leerConfig();
 const db = abrirBD(process.env.RUTA_BD ?? 'server/datos/mpc.db');
@@ -27,7 +28,7 @@ if (!hayClave) console.warn('AVISO: falta ANTHROPIC_API_KEY en .env. El chat fun
 const modoReserva = leerModoReserva(process.env.MODO_RESERVA);
 const puerto = Number(process.env.PUERTO ?? 8787);
 
-const { servidor } = crearApp({
+const { servidor, srv } = crearApp({
   db,
   modoReserva,
   asistente: new AsistenteConRespaldo(hayClave ? new AsistenteClaude() : null),
@@ -40,3 +41,8 @@ const { servidor } = crearApp({
 servidor.listen(puerto, () => {
   console.log(`Servidor de MPC Hospital en http://localhost:${puerto} (modo de reserva: ${modoReserva}, entorno: ${config.entorno})`);
 });
+
+// Tarea programada: recordatorio por email 24 h antes de cada cita (cada 10 minutos).
+setInterval(() => {
+  enviarRecordatorios(srv, new Date()).then((n) => n && console.log(`Recordatorios enviados: ${n}`), (e) => console.error('Recordatorios:', (e as Error).message));
+}, 10 * 60 * 1000).unref();

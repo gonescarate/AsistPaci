@@ -48,17 +48,17 @@ describe('Seed con los datos reales del Memorial (§1)', () => {
     assert.equal(r.nombre, 'Rodilla');
   });
 
-  it('los pacientes y los huecos son ficticios', () => {
+  it('los pacientes son ficticios y los horarios de ejemplo están marcados como simulados', () => {
     assert.ok(contar(db, 'SELECT COUNT(*) AS n FROM paciente') > 0);
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM paciente WHERE ficticio = 0'), 0);
-    assert.ok(contar(db, 'SELECT COUNT(*) AS n FROM hueco') > 0);
-    assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM hueco WHERE ficticio = 0'), 0);
+    assert.ok(contar(db, 'SELECT COUNT(*) AS n FROM horario') > 0);
+    assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM horario WHERE simulado = 0'), 0);
   });
 
-  it('no genera huecos para especialidades que no se piden desde la app', () => {
+  it('no crea horarios para especialidades que no se piden desde la app', () => {
     const n = contar(
       db,
-      `SELECT COUNT(*) AS n FROM hueco h JOIN profesional p ON p.id = h.profesional_id
+      `SELECT COUNT(*) AS n FROM horario h JOIN profesional p ON p.id = h.profesional_id
        JOIN especialidad e ON e.id = p.especialidad_id WHERE e.acceso_desde_app = 'NO_RECOMENDABLE'`,
     );
     assert.equal(n, 0);
@@ -66,7 +66,7 @@ describe('Seed con los datos reales del Memorial (§1)', () => {
 
   it('se puede repetir sin duplicar', () => {
     sembrarDatosReales(db);
-    sembrarFicticios(db, { desde: new Date('2027-01-11T00:00:00Z'), dias: 5 });
+    sembrarFicticios(db);
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM profesional'), 136);
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM center'), 12);
     assert.equal(contar(db, 'SELECT COUNT(*) AS n FROM staff_user'), 0, 'el seed ya no crea personal de demo (bloque 2)');

@@ -113,7 +113,14 @@ export interface NuevaSolicitud {
   prioridad?: number; leLlamamos?: boolean; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean;
 }
 
-export interface Hueco { id: number; profesionalId: number; inicio: string; modalidad: string }
+export interface Hueco { inicio: string; fin: string; modalidad: 'PRESENCIAL' | 'VIDEOLLAMADA' }
+export interface Franja { diaSemana: number; horaInicio: string; horaFin: string; modalidad: 'PRESENCIAL' | 'VIDEOLLAMADA'; duracionMin: number }
+export interface Ausencia { id: number; desde: string; hasta: string; motivo: string | null }
+export interface CitaCalendario {
+  id: number; inicio: string; fin: string; modalidad: string; estado: string; enlaceVideo: string | null; pacienteId: number;
+  paciente: string; apellidos: string | null; prioridad: number | null; motivo: string | null;
+}
+export interface Calendario { citas: CitaCalendario[]; huecos: Hueco[]; ausencias: Ausencia[] }
 
 export type TipoConsulta = 'CHEQUEO' | 'VIAJERO' | 'SEGUNDA_OPINION' | 'INTERNACIONAL';
 export interface Documento { nombre: string; mime: string; base64: string }
@@ -160,7 +167,11 @@ export const api = {
   vincularConversacion: (id: number, clave: string) => llamar<{ ok: true }>('POST', `/api/conversaciones/${id}/vincular`, { clave }),
   crearSolicitud: (s: NuevaSolicitud) => llamar<{ id: number; codigoSeguimiento: string; myCare: Config['myCare'] }>('POST', '/api/solicitudes', s),
   huecos: (profesionalId: number) => llamar<Hueco[]>('GET', `/api/profesionales/${profesionalId}/huecos`),
-  reservarCita: (c: { pacienteId?: number; huecoId: number; resumenTriaje?: string; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean }) =>
+  // Citas del paciente.
+  huecosCambioCita: (id: number) => llamar<Hueco[]>('GET', `/api/cuenta/citas/${id}/huecos`),
+  cambiarMiCita: (id: number, inicio: string) => llamar<{ id: number; inicio: string }>('POST', `/api/cuenta/citas/${id}/cambiar`, { inicio }),
+  cancelarMiCita: (id: number) => llamar<{ id: number }>('POST', `/api/cuenta/citas/${id}/cancelar`, {}),
+  reservarCita: (c: { pacienteId?: number; profesionalId: number; inicio: string; resumenTriaje?: string; tipoPago?: TipoPago; aseguradora?: string; aceptaPrivacidad?: boolean }) =>
     llamar<{ id: number; inicio: string; profesional: string; codigoSeguimiento: string; myCare: Config['myCare'] }>('POST', '/api/citas', c),
   crearConsulta: (c: { tipo: TipoConsulta; pacienteId?: number; motivo?: string; pais?: string; destinoViaje?: string; fechaViaje?: string;
     idiomaInformes?: 'es' | 'en'; documentos: Documento[]; aceptaPrivacidad?: boolean }) =>
@@ -206,5 +217,18 @@ export const api = {
   bandeja: (token: string) => llamar<SolicitudBandeja[]>('GET', '/api/gestor/solicitudes', undefined, token),
   cambiarEstado: (token: string, id: number, estado: string, nota?: string) =>
     llamar<{ id: number }>('PATCH', `/api/gestor/solicitudes/${id}`, { estado, nota }, token),
+  // Agenda (bloque 3).
+  calendario: (token: string, profesionalId: number, desde?: string, hasta?: string) =>
+    llamar<Calendario>('GET', `/api/agenda/${profesionalId}/calendario${desde ? `?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta ?? '')}` : ''}`, undefined, token),
+  horario: (token: string, profesionalId: number) => llamar<Franja[]>('GET', `/api/agenda/${profesionalId}/horario`, undefined, token),
+  guardarHorario: (token: string, profesionalId: number, franjas: Franja[]) => llamar<Franja[]>('PUT', `/api/agenda/${profesionalId}/horario`, { franjas }, token),
+  ausencias: (token: string, profesionalId: number) => llamar<Ausencia[]>('GET', `/api/agenda/${profesionalId}/ausencias`, undefined, token),
+  crearAusencia: (token: string, profesionalId: number, a: { desde: string; hasta: string; motivo?: string }) =>
+    llamar<{ id: number; citasAfectadas: number }>('POST', `/api/agenda/${profesionalId}/ausencias`, a, token),
+  borrarAusencia: (token: string, id: number) => llamar<{ ok: true }>('DELETE', `/api/agenda/ausencias/${id}`, undefined, token),
+  confirmarSolicitud: (token: string, id: number, c: { profesionalId?: number; inicio: string; modalidad?: string; enlaceVideo?: string }) =>
+    llamar<{ citaId: number; inicio: string }>('POST', `/api/gestor/solicitudes/${id}/confirmar`, c, token),
+  cancelarCitaGestor: (token: string, id: number) => llamar<{ id: number }>('POST', `/api/gestor/citas/${id}/cancelar`, {}, token),
+  cambiarCitaGestor: (token: string, id: number, inicio: string) => llamar<{ id: number }>('POST', `/api/gestor/citas/${id}/cambiar`, { inicio }, token),
   pendientes: (token: string) => llamar<Pendientes>('GET', '/api/admin/pendientes', undefined, token),
 };

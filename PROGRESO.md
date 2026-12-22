@@ -70,3 +70,33 @@ Cada bloque anota: qué se ha hecho, decisiones tomadas, qué queda pendiente y 
 **Pendiente / preguntar al hospital**
 - Quién será el primer administrador y con qué email del hospital.
 - Política de contraseñas del hospital (si exige caducidad o más requisitos).
+
+## Bloque 3 — Calendario y agenda del médico (22/12/2026)
+
+**Hecho**
+- Horario semanal de cada médico (días, horas, presencial/videollamada, duración) y ausencias. Lo editan el propio médico
+  y gestores/ADMIN (`/staff/agendas` → agenda de cada médico). Migración `0016_agenda.sql`.
+- Los huecos se calculan desde el horario, quitando ausencias, citas programadas y lo ya pasado. Desaparecen los huecos fijos
+  (tabla `hueco` eliminada; las citas antiguas se conservan con su hora).
+- Zona horaria Europe/Madrid con cambio de hora: los horarios van en hora local y las citas en UTC. La hora que no existe
+  en primavera no genera hueco; en otoño no hay duplicados.
+- `SOLICITUD`: el gestor confirma eligiendo un hueco del calendario del médico (la confirmación sin hueco ya no se permite);
+  se crea la cita, aparece al instante en el calendario y el paciente recibe email + aviso. `AGENDA`: reserva directa.
+- Cambiar y cancelar citas (paciente, gestor o médico, cada uno solo lo suyo), con email y hueco liberado.
+- Recordatorio por email 24 h antes (tarea cada 10 minutos en el servidor; no se repite).
+- Campo `enlace_video` por cita (obligatorio y https si la modalidad es videollamada).
+- Sin solapes: comprobación dentro de la transacción + índice único (`profesional_id, inicio` de citas programadas), que
+  resuelve dos reservas simultáneas del mismo hueco. Transacciones anidables con SAVEPOINT.
+- Tests: 212 en verde (zona horaria y cambio de hora, solapes, ausencias, doble reserva simultánea, cancelaciones, cambios,
+  recordatorios, permisos de médico/gestor/paciente). Recorrido gestor → paciente probado en Edge.
+
+**Decisiones**
+- Una ausencia no cancela sola las citas ya dadas: avisa de cuántas hay para que el gestor hable con los pacientes.
+- El paciente puede cambiar o cancelar hasta la hora de la cita; después debe llamar al hospital.
+- Para pruebas, el seed crea un horario SIMULADO (L-V, mañanas o tardes) marcado con `simulado = 1`.
+  En una base de datos ya creada se añade con `npm run seed`.
+
+**Pendiente / preguntar al hospital**
+- Horarios reales de cada médico (o acceso a SINA para leerlos).
+- Plazo mínimo para que un paciente cancele o cambie desde la app (¿24 h?).
+- Herramienta de videollamada del hospital para generar los enlaces.

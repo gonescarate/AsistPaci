@@ -101,6 +101,7 @@ const es = {
     titulo: 'Lo que has pedido', vacio: 'Aún no has pedido nada desde este dispositivo.', pedir: 'Pedir cita', actualizar: 'Actualizar',
     estados: {
       PENDIENTE: 'Recibida. Te llamaremos pronto', CONTACTADO: 'Te hemos llamado', CONFIRMADA: 'Cita confirmada', DESCARTADA: 'Cerrada',
+      PROGRAMADA: 'Cita confirmada', CANCELADA: 'Cancelada', REALIZADA: 'Realizada',
       RECIBIDA: 'Recibida. Te contactaremos', EN_REVISION: 'En revisión', RESPONDIDA: 'Respondida',
     } as Record<string, string>,
     tipos: {
@@ -197,6 +198,10 @@ const es = {
     privacidad: 'Política de privacidad', datosSalud: 'Tratamiento de mis datos de salud', mejoraIA: 'Mejorar el asistente con conversaciones anónimas',
   },
   anonimo: { intro: 'Para orientarte bien solo necesitamos su fecha de nacimiento.', continuar: 'Continuar' },
+  citaPaciente: {
+    titulo: 'Tu cita', cambiar: 'Cambiar a otro día u hora', guardarCambio: 'Guardar el cambio', cancelar: 'Cancelar la cita',
+    cancelarConfirmar: 'Sí, cancelar la cita', gestionar: 'Cambiar o cancelar', video: 'Entrar en la videollamada',
+  },
 };
 
 export type Textos = typeof es;
@@ -302,6 +307,7 @@ const en: Textos = {
     titulo: 'What you have requested', vacio: 'You have not requested anything from this device yet.', pedir: 'Book an appointment', actualizar: 'Refresh',
     estados: {
       PENDIENTE: 'Received. We will call you soon', CONTACTADO: 'We have called you', CONFIRMADA: 'Appointment confirmed', DESCARTADA: 'Closed',
+      PROGRAMADA: 'Appointment confirmed', CANCELADA: 'Cancelled', REALIZADA: 'Completed',
       RECIBIDA: 'Received. We will contact you', EN_REVISION: 'Under review', RESPONDIDA: 'Answered',
     },
     tipos: {
@@ -396,6 +402,10 @@ const en: Textos = {
     privacidad: 'Privacy policy', datosSalud: 'Processing of my health data', mejoraIA: 'Improve the assistant with anonymous conversations',
   },
   anonimo: { intro: 'To guide you properly we only need their date of birth.', continuar: 'Continue' },
+  citaPaciente: {
+    titulo: 'Your appointment', cambiar: 'Move to another day or time', guardarCambio: 'Save the change', cancelar: 'Cancel the appointment',
+    cancelarConfirmar: 'Yes, cancel the appointment', gestionar: 'Change or cancel', video: 'Join the video call',
+  },
 };
 
 export const TEXTOS = { es, en };

@@ -24,7 +24,7 @@ export function bdVacia(hasta?: string): BD {
 export function bdConDatos(): BD {
   const db = bdVacia();
   sembrarDatosReales(db);
-  sembrarFicticios(db, { desde: new Date('2027-01-11T00:00:00Z'), dias: 5 });
+  sembrarFicticios(db);
   return db;
 }
 
@@ -67,7 +67,7 @@ export function levantar(modo: ModoReserva = 'SOLICITUD', opciones: { asistente?
   const email = new EnviadorConsola(true);
   const carpeta = mkdtempSync(join(tmpdir(), 'mpc-subidas-'));
   const { servidor, srv } = crearApp({
-    db, modoReserva: modo, asistente: opciones.asistente ?? iaSilenciosa, integraciones: { mycare, sina: new SinaMock(db) },
+    db, modoReserva: modo, asistente: opciones.asistente ?? iaSilenciosa, integraciones: { mycare, sina: new SinaMock(db, opciones.reloj) },
     carpetaSubidas: carpeta, email, config: configTest(), reloj: opciones.reloj,
   });
   const ctx = { db, mycare, carpeta, email, srv, base: '' };

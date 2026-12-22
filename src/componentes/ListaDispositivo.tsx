@@ -43,7 +43,7 @@ export function TarjetaPedido({ tipo, titulo, subtitulo, creadoEn, estado, child
         </View>
       ) : null}
       {children}
-      {estado === 'CONFIRMADA' ? <Boton titulo={t.hecho.mycare} variante="secundario" flecha onPress={() => Linking.openURL(URL_MYCARE_WEB)} /> : null}
+      {estado === 'CONFIRMADA' || estado === 'PROGRAMADA' ? <Boton titulo={t.hecho.mycare} variante="secundario" flecha onPress={() => Linking.openURL(URL_MYCARE_WEB)} /> : null}
     </View>
   );
 }
